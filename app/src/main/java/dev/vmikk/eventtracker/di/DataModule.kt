@@ -14,6 +14,12 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dev.vmikk.eventtracker.data.db.AppDatabase
 import dev.vmikk.eventtracker.data.prefs.DataStoreSettingsRepository
+import dev.vmikk.eventtracker.data.repo.RoomCustomEntryRepository
+import dev.vmikk.eventtracker.data.repo.RoomDayEntryRepository
+import dev.vmikk.eventtracker.data.repo.RoomEventTypeRepository
+import dev.vmikk.eventtracker.domain.repository.CustomEntryRepository
+import dev.vmikk.eventtracker.domain.repository.DayEntryRepository
+import dev.vmikk.eventtracker.domain.repository.EventTypeRepository
 import dev.vmikk.eventtracker.domain.repository.SettingsRepository
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
@@ -44,4 +50,13 @@ object DataModule {
 abstract class RepositoryModule {
     @Binds
     abstract fun bindSettingsRepository(impl: DataStoreSettingsRepository): SettingsRepository
+
+    @Binds
+    abstract fun bindEventTypeRepository(impl: RoomEventTypeRepository): EventTypeRepository
+
+    @Binds
+    abstract fun bindDayEntryRepository(impl: RoomDayEntryRepository): DayEntryRepository
+
+    @Binds
+    abstract fun bindCustomEntryRepository(impl: RoomCustomEntryRepository): CustomEntryRepository
 }

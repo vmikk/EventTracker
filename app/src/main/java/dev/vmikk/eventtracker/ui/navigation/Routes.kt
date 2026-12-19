@@ -12,6 +12,10 @@ data object StatsRoute
 @Serializable
 data object SettingsRoute
 
-/** Event-type management; reachable from Settings and from the day sheet. */
+/** Event-type management list; reachable from Settings and from the day sheet. */
 @Serializable
 data object EventTypesRoute
+
+/** Create (`typeId == null`) or edit an event type. */
+@Serializable
+data class EventTypeEditRoute(val typeId: String? = null)

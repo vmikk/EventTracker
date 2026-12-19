@@ -11,14 +11,19 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import dev.vmikk.eventtracker.R
 import dev.vmikk.eventtracker.ui.components.PlaceholderContent
-import dev.vmikk.eventtracker.ui.theme.TrackerTheme
 
-/** Event-type management. Placeholder until M1. */
+/** CONTRACT (T1.1) — implementation is T1.5. */
 @Composable
-fun EventTypesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun EventTypesScreen(
+    onBack: () -> Unit,
+    onAddType: () -> Unit,
+    onEditType: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: EventTypesViewModel = hiltViewModel(),
+) {
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -40,10 +45,4 @@ fun EventTypesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             modifier = Modifier.padding(padding),
         )
     }
-}
-
-@PreviewLightDark
-@Composable
-private fun EventTypesScreenPreview() {
-    TrackerTheme(dynamicColor = false) { EventTypesScreen(onBack = {}) }
 }

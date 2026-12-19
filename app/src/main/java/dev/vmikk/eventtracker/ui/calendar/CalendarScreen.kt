@@ -7,14 +7,20 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import dev.vmikk.eventtracker.R
 import dev.vmikk.eventtracker.ui.components.PlaceholderContent
-import dev.vmikk.eventtracker.ui.theme.TrackerTheme
 
-/** Home screen. Placeholder until M1 (month pager, markers, day sheet). */
+/**
+ * CONTRACT (T1.1) — implementation is T1.3. Hosts the month pager and the [dev.vmikk.eventtracker.ui.day.DaySheet]
+ * when `uiState.sheetDate != null`.
+ */
 @Composable
-fun CalendarScreen(modifier: Modifier = Modifier) {
+fun CalendarScreen(
+    onManageEventTypes: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: CalendarViewModel = hiltViewModel(),
+) {
     Scaffold(
         modifier = modifier,
         topBar = { TopAppBar(title = { Text(stringResource(R.string.nav_calendar)) }) },
@@ -24,10 +30,4 @@ fun CalendarScreen(modifier: Modifier = Modifier) {
             modifier = Modifier.padding(padding),
         )
     }
-}
-
-@PreviewLightDark
-@Composable
-private fun CalendarScreenPreview() {
-    TrackerTheme(dynamicColor = false) { CalendarScreen() }
 }
