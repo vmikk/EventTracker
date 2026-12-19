@@ -13,6 +13,11 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dev.vmikk.eventtracker.data.db.AppDatabase
+import dev.vmikk.eventtracker.data.db.DatabaseSeeder
+import dev.vmikk.eventtracker.data.db.dao.CategoryDao
+import dev.vmikk.eventtracker.data.db.dao.CustomEntryDao
+import dev.vmikk.eventtracker.data.db.dao.DayEntryDao
+import dev.vmikk.eventtracker.data.db.dao.EventTypeDao
 import dev.vmikk.eventtracker.data.prefs.DataStoreSettingsRepository
 import dev.vmikk.eventtracker.data.repo.RoomCustomEntryRepository
 import dev.vmikk.eventtracker.data.repo.RoomDayEntryRepository
@@ -21,6 +26,7 @@ import dev.vmikk.eventtracker.domain.repository.CustomEntryRepository
 import dev.vmikk.eventtracker.domain.repository.DayEntryRepository
 import dev.vmikk.eventtracker.domain.repository.EventTypeRepository
 import dev.vmikk.eventtracker.domain.repository.SettingsRepository
+import java.time.Clock
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -31,8 +37,22 @@ import kotlinx.coroutines.SupervisorJob
 object DataModule {
     @Provides
     @Singleton
-    fun provideDatabase(@ApplicationContext context: Context): AppDatabase =
-        Room.databaseBuilder(context, AppDatabase::class.java, AppDatabase.NAME).build()
+    fun provideDatabase(@ApplicationContext context: Context, clock: Clock): AppDatabase =
+        Room.databaseBuilder(context, AppDatabase::class.java, AppDatabase.NAME)
+            .addCallback(DatabaseSeeder(context, clock))
+            .build()
+
+    @Provides
+    fun provideEventTypeDao(db: AppDatabase): EventTypeDao = db.eventTypeDao()
+
+    @Provides
+    fun provideCategoryDao(db: AppDatabase): CategoryDao = db.categoryDao()
+
+    @Provides
+    fun provideDayEntryDao(db: AppDatabase): DayEntryDao = db.dayEntryDao()
+
+    @Provides
+    fun provideCustomEntryDao(db: AppDatabase): CustomEntryDao = db.customEntryDao()
 
     @Provides
     @Singleton

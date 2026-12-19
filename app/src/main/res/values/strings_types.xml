@@ -1,4 +1,59 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Strings owned by the types feature. -->
 <resources>
+    <!-- List -->
+    <string name="types_add">Add event type</string>
+    <string name="types_loading">Loading event types</string>
+    <string name="types_empty_title">No event types yet</string>
+    <string name="types_empty_body">Create your first event type to start tracking your days.</string>
+    <string name="types_archived_section">Archived (%1$d)</string>
+    <string name="types_archived_expand">Show archived event types</string>
+    <string name="types_archived_collapse">Hide archived event types</string>
+    <string name="types_drag_handle">Reorder %1$s</string>
+    <string name="types_more_actions">More actions for %1$s</string>
+    <string name="types_archive">Archive</string>
+    <string name="types_unarchive">Unarchive</string>
+    <string name="types_delete">Delete</string>
+    <string name="types_move_up">Move up</string>
+    <string name="types_move_down">Move down</string>
+    <string name="types_hint_number_unit">Number · %1$s</string>
+    <string name="types_hint_number">Number</string>
+    <string name="types_hint_duration">Duration</string>
+    <string name="types_hint_separator">%1$s · %2$s</string>
+    <string name="types_delete_title">Delete event type?</string>
+    <plurals name="types_delete_message">
+        <item quantity="one">“%1$s” and its %2$d recorded entry will be permanently deleted. To keep the history, archive it instead.</item>
+        <item quantity="other">“%1$s” and its %2$d recorded entries will be permanently deleted. To keep the history, archive it instead.</item>
+    </plurals>
+    <string name="types_unarchive_name_taken">Can’t unarchive: an active event type named “%1$s” already exists.</string>
+    <string name="types_cancel">Cancel</string>
+    <string name="types_ok">OK</string>
+
+    <!-- Editor -->
+    <string name="types_edit_title_new">New event type</string>
+    <string name="types_edit_title_edit">Edit event type</string>
+    <string name="types_save">Save</string>
+    <string name="types_name_label">Name</string>
+    <string name="types_name_error_blank">Enter a name</string>
+    <string name="types_name_error_taken">An active event type with this name already exists</string>
+    <string name="types_emoji_label">Emoji</string>
+    <string name="types_emoji_supporting">Optional. Use your emoji keyboard.</string>
+    <string name="types_color_label">Color</string>
+    <string name="types_color_option">Color %1$d</string>
+    <string name="types_color_custom">Custom color</string>
+    <string name="types_color_custom_title">Custom color</string>
+    <string name="types_color_hue">Hue</string>
+    <string name="types_color_saturation">Saturation</string>
+    <string name="types_color_brightness">Brightness</string>
+    <string name="types_category_label">Category</string>
+    <string name="types_category_none">None</string>
+    <string name="types_category_new">New category…</string>
+    <string name="types_category_new_title">New category</string>
+    <string name="types_category_new_name">Category name</string>
+    <string name="types_value_kind_label">Value</string>
+    <string name="types_kind_none">None</string>
+    <string name="types_kind_number">Number</string>
+    <string name="types_kind_duration">Duration</string>
+    <string name="types_kind_duration_hint">Durations are entered in minutes.</string>
+    <string name="types_unit_label">Unit (e.g. km, pages)</string>
 </resources>

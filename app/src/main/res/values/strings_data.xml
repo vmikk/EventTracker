@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Strings owned by the data feature. -->
 <resources>
+    <!-- Default event types seeded on first launch -->
+    <string name="seed_type_workout">Workout</string>
+    <string name="seed_type_study">Study</string>
+    <string name="seed_type_social">Social</string>
+    <string name="seed_type_alcohol">Alcohol</string>
 </resources>

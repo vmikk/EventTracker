@@ -1,4 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Strings owned by the calendar feature. -->
 <resources>
+    <string name="calendar_today">Today</string>
+    <string name="calendar_open_today">Open today</string>
+    <string name="calendar_open_day">Open day</string>
+    <string name="calendar_quick_actions">Quick actions</string>
+    <string name="calendar_filter">Filter</string>
+    <string name="calendar_filter_clear">Clear filter</string>
+    <string name="calendar_quick_mark">Mark %1$s</string>
+    <string name="calendar_quick_unmark">Unmark %1$s</string>
+
+    <string name="calendar_cd_day">%1$s: %2$s</string>
+    <string name="calendar_cd_today">%1$s, today</string>
+    <string name="calendar_cd_no_entries">no entries</string>
+    <string name="calendar_cd_happened">%1$s happened</string>
+    <string name="calendar_cd_not_happened">%1$s didn\'t happen</string>
+    <plurals name="calendar_cd_more">
+        <item quantity="one">%1$d more entry</item>
+        <item quantity="other">%1$d more entries</item>
+    </plurals>
+    <string name="calendar_overflow_badge">+%1$d</string>
+
+    <string name="calendar_state_happened">Happened</string>
+    <string name="calendar_state_not_happened">Didn\'t happen</string>
+    <string name="calendar_preview_empty">Nothing recorded for this day</string>
 </resources>

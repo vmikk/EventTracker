@@ -16,6 +16,7 @@ import java.time.YearMonth
  * @property selectedDay entries of [selectedDate], for the compact preview on tall screens.
  * @property quickTypes up to 3 most-used (HAPPENED count) non-archived types for the long-press menu.
  * @property sheetDate date whose day sheet is open, or null when closed.
+ * @property quickMenu open long-press quick-action menu, or null when closed.
  */
 data class CalendarUiState(
     val today: LocalDate,
@@ -29,6 +30,7 @@ data class CalendarUiState(
     val selectedDay: DayPreviewUi = DayPreviewUi(selectedDate, emptyList()),
     val quickTypes: List<EventType> = emptyList(),
     val sheetDate: LocalDate? = null,
+    val quickMenu: QuickMenuUi? = null,
 )
 
 /** Always 6 weeks × 7 days starting on the configured week start, including leading/trailing days of other months. */

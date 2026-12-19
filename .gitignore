@@ -15,3 +15,6 @@
 local.properties
 
 _misc/
+
+# Claude Code agent worktrees
+.claude/worktrees/

@@ -1,4 +1,60 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Strings owned by the day feature. -->
 <resources>
+    <!-- Header -->
+    <string name="day_today">Today</string>
+    <string name="day_previous">Previous day</string>
+    <string name="day_next">Next day</string>
+    <string name="day_manage_types">Manage event types</string>
+
+    <!-- Chips -->
+    <string name="day_state_happened">happened</string>
+    <string name="day_state_not_happened">didn\'t happen</string>
+    <string name="day_state_unset">not set</string>
+    <string name="day_chip_description">%1$s: %2$s</string>
+    <string name="day_chip_description_with_details">%1$s: %2$s, %3$s</string>
+    <string name="day_chip_change_state">Change state</string>
+    <string name="day_chip_edit_details">Edit details</string>
+    <string name="day_count_format">×%1$d</string>
+    <string name="day_value_with_unit">%1$s %2$s</string>
+    <string name="day_value_minutes">%1$s min</string>
+    <string name="day_unit_minutes">min</string>
+
+    <!-- Empty state -->
+    <string name="day_no_types_title">No event types yet</string>
+    <string name="day_no_types_hint">Create the things you want to track, then mark them here each day.</string>
+    <string name="day_no_types_action">Manage event types</string>
+
+    <!-- Value prompt -->
+    <string name="day_value_prompt_title">How much: %1$s?</string>
+    <string name="day_value_label">Value</string>
+    <string name="day_action_save">Save</string>
+    <string name="day_action_skip">Skip</string>
+    <string name="day_action_cancel">Cancel</string>
+
+    <!-- Detail editor -->
+    <string name="day_detail_state_unset">Not set</string>
+    <string name="day_detail_state_happened">Happened</string>
+    <string name="day_detail_state_not_happened">Didn\'t happen</string>
+    <string name="day_detail_count">Times</string>
+    <string name="day_detail_count_increase">More</string>
+    <string name="day_detail_count_decrease">Fewer</string>
+    <string name="day_detail_note">Note</string>
+
+    <!-- Custom entries -->
+    <string name="day_custom_title">Other events</string>
+    <string name="day_custom_label">Add something else</string>
+    <string name="day_custom_add">Add</string>
+    <string name="day_custom_more">More options</string>
+    <string name="day_custom_delete">Delete</string>
+    <string name="day_custom_convert">Convert to event type</string>
+
+    <!-- Messages -->
+    <string name="day_message_duplicate">\"%1$s\" is already on this day</string>
+    <string name="day_message_deleted">Removed \"%1$s\"</string>
+    <string name="day_message_undo">Undo</string>
+    <plurals name="day_message_converted">
+        <item quantity="one">Converted to %1$s (%2$d entry)</item>
+        <item quantity="other">Converted to %1$s (%2$d entries)</item>
+    </plurals>
 </resources>
