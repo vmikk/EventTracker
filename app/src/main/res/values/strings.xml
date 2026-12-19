@@ -10,7 +10,6 @@
     <string name="action_back">Back</string>
 
     <!-- Placeholders (removed as milestones land) -->
-    <string name="placeholder_stats">Stats are coming soon.</string>
 
     <!-- Event types -->
     <string name="event_types_title">Event types</string>

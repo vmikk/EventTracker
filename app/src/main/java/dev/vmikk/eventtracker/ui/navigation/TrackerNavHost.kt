@@ -8,6 +8,7 @@ import androidx.navigation.compose.composable
 import dev.vmikk.eventtracker.ui.calendar.CalendarScreen
 import dev.vmikk.eventtracker.ui.settings.SettingsScreen
 import dev.vmikk.eventtracker.ui.stats.StatsScreen
+import dev.vmikk.eventtracker.ui.stats.TypeStatsScreen
 import dev.vmikk.eventtracker.ui.types.EventTypeEditScreen
 import dev.vmikk.eventtracker.ui.types.EventTypesScreen
 
@@ -24,7 +25,22 @@ fun TrackerNavHost(navController: NavHostController, modifier: Modifier = Modifi
             )
         }
         composable<StatsRoute> {
-            StatsScreen()
+            StatsScreen(
+                onOpenType = { typeId, period ->
+                    navController.navigate(
+                        TypeStatsRoute(
+                            typeId = typeId,
+                            periodKind = period.kind.name,
+                            startEpochDay = period.start.toEpochDay(),
+                            endEpochDay = period.end.toEpochDay(),
+                        ),
+                    )
+                },
+            )
+        }
+        composable<TypeStatsRoute> {
+            // The ViewModel reads its args from SavedStateHandle (`savedStateHandle.toRoute<TypeStatsRoute>()`).
+            TypeStatsScreen(onBack = { navController.popBackStack() })
         }
         composable<SettingsRoute> {
             SettingsScreen(

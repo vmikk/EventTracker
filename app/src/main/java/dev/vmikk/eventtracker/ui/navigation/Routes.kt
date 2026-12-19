@@ -19,3 +19,15 @@ data object EventTypesRoute
 /** Create (`typeId == null`) or edit an event type. */
 @Serializable
 data class EventTypeEditRoute(val typeId: String? = null)
+
+/**
+ * Stats of one event type. The period the user was looking at is passed along ([periodKind] = `PeriodKind.name`,
+ * inclusive epoch-day range) so the detail opens on the same period.
+ */
+@Serializable
+data class TypeStatsRoute(
+    val typeId: String,
+    val periodKind: String,
+    val startEpochDay: Long,
+    val endEpochDay: Long,
+)

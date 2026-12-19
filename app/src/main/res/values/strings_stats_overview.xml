@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the stats overview screen. -->
+<resources>
+    <string name="stats_kind_week">Week</string>
+    <string name="stats_kind_month">Month</string>
+    <string name="stats_kind_year">Year</string>
+    <string name="stats_kind_custom">Custom</string>
+    <string name="stats_kind_selector_description">Period type</string>
+    <string name="stats_today">Today</string>
+
+    <string name="stats_range_title">Select dates</string>
+    <string name="stats_range_confirm">Apply</string>
+    <string name="stats_range_cancel">Cancel</string>
+
+    <string name="stats_loading">Loading statistics</string>
+    <string name="stats_empty">Add event types to see statistics here.</string>
+
+    <string name="stats_archived_tag">Archived</string>
+    <string name="stats_no_data">—</string>
+    <plurals name="stats_days_of">
+        <item quantity="one">%1$d of %2$d day</item>
+        <item quantity="other">%1$d of %2$d days</item>
+    </plurals>
+    <plurals name="stats_didnt_happen">
+        <item quantity="one">%1$d didn\'t happen</item>
+        <item quantity="other">%1$d didn\'t happen</item>
+    </plurals>
+    <string name="stats_streak">🔥 %1$d · best %2$d</string>
+    <plurals name="stats_total_count">
+        <item quantity="one">×%1$d total</item>
+        <item quantity="other">×%1$d total</item>
+    </plurals>
+    <string name="stats_property_labelled">%1$s: %2$s</string>
+    <string name="stats_property_sum_avg">Σ %1$s · avg %2$s</string>
+    <string name="stats_property_yes">Yes %1$s</string>
+    <string name="stats_property_top_option">%1$s %2$d×</string>
+    <string name="stats_property_filled">filled %1$d×</string>
+    <string name="stats_card_percent_description">%1$s of days</string>
+
+    <string name="stats_other_events">Other events</string>
+    <plurals name="stats_custom_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="stats_custom_show_all">Show all (%1$d)</string>
+    <string name="stats_custom_show_less">Show less</string>
+</resources>

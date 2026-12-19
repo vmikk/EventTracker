@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings of the event type stats detail screen. -->
+<resources>
+    <string name="stats_detail_back">Back</string>
+    <string name="stats_detail_empty_period">Nothing to count in this period yet.</string>
+    <string name="stats_detail_no_value">—</string>
+
+    <!-- Summary tiles -->
+    <string name="stats_detail_tile_percent_label">of days</string>
+    <string name="stats_detail_tile_percent_value">%1$d%%</string>
+    <string name="stats_detail_tile_happened_label">happened / counted days</string>
+    <string name="stats_detail_tile_happened_value">%1$d / %2$d</string>
+    <string name="stats_detail_tile_not_happened_label">didn\'t happen</string>
+    <string name="stats_detail_tile_current_streak_label">current streak</string>
+    <string name="stats_detail_tile_best_streak_label">best streak</string>
+    <string name="stats_detail_tile_total_label">times in total</string>
+    <string name="stats_detail_tile_description">%1$s: %2$s</string>
+    <plurals name="stats_detail_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="stats_detail_times">
+        <item quantity="one">%1$d time</item>
+        <item quantity="other">%1$d times</item>
+    </plurals>
+
+    <!-- Sections -->
+    <string name="stats_detail_section_over_time">Over time</string>
+    <string name="stats_detail_section_weekday">By weekday</string>
+    <string name="stats_detail_section_properties">Properties</string>
+    <string name="stats_detail_section_year">Year</string>
+
+    <string name="stats_detail_series_description">Days it happened: %1$d, counted days: %2$d, grouped by %3$s</string>
+    <string name="stats_detail_bucket_day">day</string>
+    <string name="stats_detail_bucket_week">week</string>
+    <string name="stats_detail_bucket_month">month</string>
+    <string name="stats_detail_weekday_description">Days it happened by weekday: %1$s</string>
+    <string name="stats_detail_weekday_item">%1$s %2$d</string>
+
+    <!-- Properties -->
+    <string name="stats_detail_property_archived">%1$s (archived)</string>
+    <string name="stats_detail_option_archived">%1$s (archived)</string>
+    <string name="stats_detail_numeric_sum">Total</string>
+    <string name="stats_detail_numeric_average">Average</string>
+    <string name="stats_detail_numeric_min">Min</string>
+    <string name="stats_detail_numeric_max">Max</string>
+    <string name="stats_detail_bool_summary">Yes %1$d · No %2$d</string>
+    <string name="stats_detail_choice_row">%1$s: %2$d</string>
+    <plurals name="stats_detail_text_filled">
+        <item quantity="one">Filled in %1$d time</item>
+        <item quantity="other">Filled in %1$d times</item>
+    </plurals>
+
+    <!-- Year heatmap -->
+    <string name="stats_detail_year_previous">Previous year</string>
+    <string name="stats_detail_year_next">Next year</string>
+    <string name="stats_detail_heatmap_description">Year %1$d. Happened: %2$d, didn\'t happen: %3$d, not recorded: %4$d</string>
+    <string name="stats_detail_legend_happened">Happened</string>
+    <string name="stats_detail_legend_not_happened">Didn\'t happen</string>
+    <string name="stats_detail_legend_unset">Not recorded</string>
+</resources>
