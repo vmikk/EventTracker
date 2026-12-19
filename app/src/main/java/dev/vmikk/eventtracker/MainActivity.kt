@@ -2,46 +2,47 @@ package dev.vmikk.eventtracker
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import dev.vmikk.eventtracker.ui.theme.EventTrackerTheme
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dagger.hilt.android.AndroidEntryPoint
+import dev.vmikk.eventtracker.ui.TrackerApp
+import dev.vmikk.eventtracker.ui.theme.TrackerTheme
+import dev.vmikk.eventtracker.ui.theme.isDark
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    private val viewModel: MainViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
         setContent {
-            EventTrackerTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
+            val state by viewModel.uiState.collectAsStateWithLifecycle()
+            // Draw nothing until settings are read (a few ms) to avoid a flash of the wrong theme.
+            val ready = state as? MainUiState.Ready ?: return@setContent
+            SystemBarsStyle(darkTheme = ready.themeMode.isDark())
+            TrackerTheme(themeMode = ready.themeMode, dynamicColor = ready.dynamicColor) {
+                TrackerApp()
             }
         }
     }
-}
 
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    EventTrackerTheme {
-        Greeting("Android")
+    /** Keeps status/navigation bar icon contrast in sync with an in-app theme override. */
+    @Composable
+    private fun SystemBarsStyle(darkTheme: Boolean) {
+        LaunchedEffect(darkTheme) {
+            val style = if (darkTheme) {
+                SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+            } else {
+                SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+            }
+            enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+        }
     }
 }
