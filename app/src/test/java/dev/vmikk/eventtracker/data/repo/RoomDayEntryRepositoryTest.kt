@@ -39,7 +39,7 @@ class RoomDayEntryRepositoryTest {
         val e = requireNotNull(entry())
         assertEquals(EntryState.HAPPENED, e.state)
         assertEquals(1, e.count)
-        assertNull(e.value)
+        assertTrue(e.values.isEmpty())
         assertNull(e.note)
         assertEquals(t.clock.millis(), e.updatedAt)
     }
@@ -56,28 +56,26 @@ class RoomDayEntryRepositoryTest {
         repo.upsertDetails(10, typeId, EntryState.NOT_HAPPENED, count = 1, note = "n")
         repo.setState(10, typeId, EntryState.HAPPENED)
         assertEquals("n", entry()?.note)
-        repo.upsertDetails(10, typeId, EntryState.HAPPENED, count = 3, value = 2.5, note = "n")
+        repo.upsertDetails(10, typeId, EntryState.HAPPENED, count = 3, note = "n")
         repo.setState(10, typeId, EntryState.HAPPENED)
         assertEquals(3, entry()?.count)
     }
 
-    @Test fun `NOT_HAPPENED resets count and value but keeps note`() = runTest {
-        repo.upsertDetails(10, typeId, EntryState.HAPPENED, count = 3, value = 2.5, note = "keep")
+    @Test fun `NOT_HAPPENED resets count but keeps note`() = runTest {
+        repo.upsertDetails(10, typeId, EntryState.HAPPENED, count = 3, note = "keep")
         repo.setState(10, typeId, EntryState.NOT_HAPPENED)
         val e = requireNotNull(entry())
         assertEquals(EntryState.NOT_HAPPENED, e.state)
         assertEquals(1, e.count)
-        assertNull(e.value)
         assertEquals("keep", e.note)
     }
 
     @Test fun `upsertDetails defaults, coerces count and blanks note`() = runTest {
         repo.upsertDetails(10, typeId)
         assertEquals(EntryState.HAPPENED, entry()?.state)
-        repo.upsertDetails(10, typeId, count = 0, value = 4.0, note = "   ")
+        repo.upsertDetails(10, typeId, count = 0, note = "   ")
         val e = requireNotNull(entry())
         assertEquals(1, e.count)
-        assertEquals(4.0, e.value)
         assertNull(e.note)
         repo.upsertDetails(10, typeId, count = -5, note = " x ")
         assertEquals(1, entry()?.count)

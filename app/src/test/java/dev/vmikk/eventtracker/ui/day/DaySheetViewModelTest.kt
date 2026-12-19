@@ -3,7 +3,9 @@ package dev.vmikk.eventtracker.ui.day
 import app.cash.turbine.test
 import dev.vmikk.eventtracker.domain.model.DayEntry
 import dev.vmikk.eventtracker.domain.model.EntryState
-import dev.vmikk.eventtracker.domain.model.ValueKind
+import dev.vmikk.eventtracker.domain.model.PropertyDraft
+import dev.vmikk.eventtracker.domain.model.PropertyKind
+import dev.vmikk.eventtracker.domain.model.PropertyValue
 import dev.vmikk.eventtracker.testing.FakeTrackerStore
 import dev.vmikk.eventtracker.testing.MainDispatcherRule
 import dev.vmikk.eventtracker.testing.fixedClock
@@ -83,7 +85,7 @@ class DaySheetViewModelTest {
         started { vm, state ->
             vm.onChipClick(t.id)
             assertEquals(EntryState.HAPPENED, state.value.chips.single().state)
-            store.dayEntryRepository.upsertDetails(today.toEpochDay(), t.id, EntryState.HAPPENED, 2, null, "note")
+            store.dayEntryRepository.upsertDetails(today.toEpochDay(), t.id, EntryState.HAPPENED, 2, emptyMap(), "note")
             vm.onChipClick(t.id)
             assertEquals(EntryState.NOT_HAPPENED, state.value.chips.single().state)
             assertEquals("note", state.value.chips.single().note)
@@ -94,35 +96,56 @@ class DaySheetViewModelTest {
         }
     }
 
+    private val distance = PropertyDraft(name = "Distance", kind = PropertyKind.NUMBER, unit = "km")
+    private val minutes = PropertyDraft(name = "Time", kind = PropertyKind.DURATION)
+
     @Test
-    fun `value prompt opens for number types and submit stores value`() = runTest {
-        val t = store.addType("Run", valueKind = ValueKind.NUMBER)
+    fun `value prompt opens for types with properties and submit stores values`() = runTest {
+        val t = store.addType("Run", properties = listOf(distance))
+        val values = mapOf(t.properties[0].id to PropertyValue.Number(5.5))
         started { vm, state ->
             vm.onChipClick(t.id)
             assertEquals(t.id, state.value.valuePrompt?.type?.id)
-            vm.onValueSubmit(t.id, 5.5)
+            vm.onValuesSubmit(t.id, values)
             assertNull(state.value.valuePrompt)
-            assertEquals(5.5, state.value.chips.single().value)
+            assertEquals(values, state.value.chips.single().values)
             assertEquals(EntryState.HAPPENED, state.value.chips.single().state)
         }
     }
 
     @Test
-    fun `value prompt for duration opens and skip keeps entry`() = runTest {
-        val t = store.addType("Reading", valueKind = ValueKind.DURATION)
+    fun `value prompt skip keeps entry without values`() = runTest {
+        val t = store.addType("Reading", properties = listOf(minutes))
         started { vm, state ->
             vm.onChipClick(t.id)
             assertTrue(state.value.valuePrompt != null)
-            vm.onValueSubmit(t.id, null)
+            vm.onValuePromptDismiss()
             assertNull(state.value.valuePrompt)
             assertEquals(EntryState.HAPPENED, state.value.chips.single().state)
-            assertNull(state.value.chips.single().value)
+            assertTrue(state.value.chips.single().values.isEmpty())
+        }
+    }
+
+    @Test
+    fun `values of archived properties survive prompt and detail saves`() = runTest {
+        val t = store.addType("Run", properties = listOf(distance, minutes.copy(archived = true)))
+        val (km, time) = t.properties.map { it.id }
+        val day = today.toEpochDay()
+        store.dayEntryRepository.upsertDetails(day, t.id, values = mapOf(time to PropertyValue.Duration(30)))
+        started { vm, state ->
+            vm.onValuesSubmit(t.id, mapOf(km to PropertyValue.Number(3.0), time to PropertyValue.Duration(99)))
+            assertEquals(
+                mapOf(time to PropertyValue.Duration(30), km to PropertyValue.Number(3.0)),
+                state.value.chips.single().values,
+            )
+            vm.onDetailSave(t.id, EntryState.HAPPENED, 1, emptyMap(), null)
+            assertEquals(mapOf(time to PropertyValue.Duration(30)), state.value.chips.single().values)
         }
     }
 
     @Test
     fun `no prompt for plain types and other chip closes prompt`() = runTest {
-        val run = store.addType("Run", valueKind = ValueKind.NUMBER)
+        val run = store.addType("Run", properties = listOf(distance))
         val plain = store.addType("Plain")
         started { vm, state ->
             vm.onChipClick(plain.id)
@@ -136,7 +159,7 @@ class DaySheetViewModelTest {
 
     @Test
     fun `value prompt dismiss closes it`() = runTest {
-        val run = store.addType("Run", valueKind = ValueKind.NUMBER)
+        val run = store.addType("Run", properties = listOf(distance))
         started { vm, state ->
             vm.onChipClick(run.id)
             vm.onValuePromptDismiss()
@@ -146,29 +169,32 @@ class DaySheetViewModelTest {
 
     @Test
     fun `long click opens editor with current data and save persists`() = runTest {
-        val t = store.addType("Run", valueKind = ValueKind.NUMBER)
+        val t = store.addType("Run", properties = listOf(distance))
+        val values = mapOf(t.properties[0].id to PropertyValue.Number(7.0))
         started { vm, state ->
             vm.onChipLongClick(t.id)
             val editor = state.value.detailEditor!!
             assertNull(editor.state)
             assertEquals(1, editor.count)
-            vm.onDetailSave(t.id, EntryState.HAPPENED, 3, 7.0, "fast")
+            vm.onDetailSave(t.id, EntryState.HAPPENED, 3, values, "fast")
             assertNull(state.value.detailEditor)
             val chip = state.value.chips.single()
             assertEquals(EntryState.HAPPENED, chip.state)
             assertEquals(3, chip.count)
-            assertEquals(7.0, chip.value)
+            assertEquals(values, chip.values)
             assertEquals("fast", chip.note)
         }
     }
 
     @Test
-    fun `detail save ignores value for plain types and resets count when not happened`() = runTest {
-        val t = store.addType("Plain")
+    fun `detail save ignores unknown values and drops values when not happened`() = runTest {
+        val t = store.addType("Run", properties = listOf(distance))
+        val km = t.properties[0].id
         started { vm, state ->
-            vm.onDetailSave(t.id, EntryState.HAPPENED, 2, 9.0, null)
-            assertNull(state.value.chips.single().value)
-            vm.onDetailSave(t.id, EntryState.NOT_HAPPENED, 4, null, "skipped")
+            vm.onDetailSave(t.id, EntryState.HAPPENED, 2, mapOf("nope" to PropertyValue.Number(9.0)), null)
+            assertTrue(state.value.chips.single().values.isEmpty())
+            vm.onDetailSave(t.id, EntryState.NOT_HAPPENED, 4, mapOf(km to PropertyValue.Number(1.0)), "skipped")
+            assertTrue(state.value.chips.single().values.isEmpty())
             assertEquals(1, state.value.chips.single().count)
             assertEquals(EntryState.NOT_HAPPENED, state.value.chips.single().state)
         }
@@ -183,7 +209,7 @@ class DaySheetViewModelTest {
             assertEquals(EntryState.HAPPENED, state.value.detailEditor?.state)
             vm.onDetailDismiss()
             assertNull(state.value.detailEditor)
-            vm.onDetailSave(t.id, null, 1, null, null)
+            vm.onDetailSave(t.id, null, 1, emptyMap(), null)
             assertNull(state.value.chips.single().state)
             assertNull(entryOf(t.id))
         }
@@ -191,7 +217,7 @@ class DaySheetViewModelTest {
 
     @Test
     fun `setDate switches data and clears transient state but keeps message`() = runTest {
-        val run = store.addType("Run", valueKind = ValueKind.NUMBER)
+        val run = store.addType("Run", properties = listOf(distance))
         val tomorrow = today.plusDays(1)
         store.dayEntries.value = listOf(entry(run.id, tomorrow, EntryState.NOT_HAPPENED))
         started { vm, state ->

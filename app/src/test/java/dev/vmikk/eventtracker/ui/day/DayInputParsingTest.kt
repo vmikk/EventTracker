@@ -49,3 +49,38 @@ class DayInputParsingTest {
         assertEquals("0.25", formatForInput(0.25))
     }
 }
+
+class DurationParsingTest {
+    @Test
+    fun `parses minutes clock and word forms`() {
+        assertEquals(90, parseDurationMinutes("90"))
+        assertEquals(90, parseDurationMinutes(" 1:30 "))
+        assertEquals(90, parseDurationMinutes("1h 30m"))
+        assertEquals(90, parseDurationMinutes("1h30m"))
+        assertEquals(60, parseDurationMinutes("1h"))
+        assertEquals(45, parseDurationMinutes("45m"))
+        assertEquals(90, parseDurationMinutes("1 hour 30 minutes"))
+        assertEquals(0, parseDurationMinutes("0"))
+    }
+
+    @Test
+    fun `rejects blank malformed and negative`() {
+        assertNull(parseDurationMinutes(""))
+        assertNull(parseDurationMinutes("abc"))
+        assertNull(parseDurationMinutes("-5"))
+        assertNull(parseDurationMinutes("1:75"))
+        assertNull(parseDurationMinutes("1.5"))
+        assertNull(parseDurationMinutes("h"))
+    }
+
+    @Test
+    fun `input format round trips`() {
+        assertEquals("", formatDurationForInput(null))
+        assertEquals("45", formatDurationForInput(45))
+        assertEquals("1:30", formatDurationForInput(90))
+        assertEquals("2:05", formatDurationForInput(125))
+        listOf(0, 5, 59, 60, 90, 125, 600).forEach {
+            assertEquals(it, parseDurationMinutes(formatDurationForInput(it)))
+        }
+    }
+}

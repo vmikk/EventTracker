@@ -4,7 +4,6 @@ import dev.vmikk.eventtracker.domain.model.CustomEntry
 import dev.vmikk.eventtracker.domain.model.DayEntry
 import dev.vmikk.eventtracker.domain.model.EntryState
 import dev.vmikk.eventtracker.domain.model.EventType
-import dev.vmikk.eventtracker.domain.model.ValueKind
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -19,7 +18,7 @@ class MonthGridTest {
     private val december = YearMonth.of(2026, 12)
 
     private fun type(id: String, order: Int, archived: Boolean = false) =
-        EventType(id, id, null, 0, null, ValueKind.NONE, null, order, archived, 0, 0)
+        EventType(id, id, null, 0, null, order, archived, 0, 0)
 
     private fun entry(day: LocalDate, typeId: String, state: EntryState = EntryState.HAPPENED) =
         DayEntry(day.toEpochDay(), typeId, state, updatedAt = 0)

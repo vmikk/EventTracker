@@ -5,36 +5,64 @@ import dev.vmikk.eventtracker.data.db.AppDatabase
 import dev.vmikk.eventtracker.data.db.dao.CategoryDao
 import dev.vmikk.eventtracker.data.db.dao.DayEntryDao
 import dev.vmikk.eventtracker.data.db.dao.EventTypeDao
+import dev.vmikk.eventtracker.data.db.dao.PropertyDao
 import dev.vmikk.eventtracker.data.db.entity.CategoryEntity
+import dev.vmikk.eventtracker.data.db.entity.EventPropertyEntity
 import dev.vmikk.eventtracker.data.db.entity.EventTypeEntity
+import dev.vmikk.eventtracker.data.db.entity.PropertyOptionEntity
+import dev.vmikk.eventtracker.data.db.mapper.assembleProperties
 import dev.vmikk.eventtracker.data.db.mapper.toDomain
 import dev.vmikk.eventtracker.domain.model.Category
 import dev.vmikk.eventtracker.domain.model.EventType
 import dev.vmikk.eventtracker.domain.model.EventTypeDraft
+import dev.vmikk.eventtracker.domain.model.OptionDraft
+import dev.vmikk.eventtracker.domain.model.PropertyDraft
+import dev.vmikk.eventtracker.domain.model.PropertyKind
 import dev.vmikk.eventtracker.domain.model.SaveEventTypeResult
+import dev.vmikk.eventtracker.domain.model.validatePropertyDrafts
 import dev.vmikk.eventtracker.domain.repository.EventTypeRepository
 import java.time.Clock
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-/** Room-backed [EventTypeRepository]. Name uniqueness is compared in Kotlin (SQLite `LOWER` is ASCII-only). */
+/**
+ * Room-backed [EventTypeRepository]. Name uniqueness is compared in Kotlin (SQLite `LOWER` is ASCII-only).
+ * Types are observed together with their properties/options: one consistent read per invalidation.
+ */
 @Singleton
 class RoomEventTypeRepository @Inject constructor(
     private val db: AppDatabase,
     private val eventTypeDao: EventTypeDao,
     private val categoryDao: CategoryDao,
     private val dayEntryDao: DayEntryDao,
+    private val propertyDao: PropertyDao,
     private val clock: Clock,
 ) : EventTypeRepository {
     override fun observeEventTypes(includeArchived: Boolean): Flow<List<EventType>> =
-        eventTypeDao.observeAll(includeArchived).map { list -> list.map { it.toDomain() } }
+        db.invalidationTracker.createFlow(*TABLES)
+            .map { db.withTransaction { loadTypes(includeArchived) } }
+            .distinctUntilChanged()
 
-    override fun observeEventType(id: String): Flow<EventType?> = eventTypeDao.observeById(id).map { it?.toDomain() }
+    override fun observeEventType(id: String): Flow<EventType?> = db.invalidationTracker.createFlow(*TABLES)
+        .map { db.withTransaction { getEventType(id) } }
+        .distinctUntilChanged()
 
-    override suspend fun getEventType(id: String): EventType? = eventTypeDao.getById(id)?.toDomain()
+    override suspend fun getEventType(id: String): EventType? = db.withTransaction {
+        eventTypeDao.getById(id)?.let { entity ->
+            val properties = assembleProperties(propertyDao.getForType(id), propertyDao.getOptionsForType(id))
+            entity.toDomain(properties[id].orEmpty())
+        }
+    }
+
+    private suspend fun loadTypes(includeArchived: Boolean): List<EventType> {
+        val types = eventTypeDao.getAllFiltered(includeArchived)
+        val properties = assembleProperties(propertyDao.getAllProperties(), propertyDao.getAllOptions())
+        return types.map { it.toDomain(properties[it.id].orEmpty()) }
+    }
 
     private suspend fun nameTaken(name: String, exceptId: String?): Boolean {
         val key = name.trim().lowercase()
@@ -43,10 +71,13 @@ class RoomEventTypeRepository @Inject constructor(
 
     override suspend fun create(draft: EventTypeDraft): SaveEventTypeResult = db.withTransaction {
         val name = draft.name.trim()
+        val invalidProperty = validatePropertyDrafts(draft.properties)
         when {
             name.isEmpty() -> SaveEventTypeResult.BlankName
 
             nameTaken(name, null) -> SaveEventTypeResult.NameTaken
+
+            invalidProperty != null -> invalidProperty
 
             else -> {
                 val now = clock.millis()
@@ -56,15 +87,14 @@ class RoomEventTypeRepository @Inject constructor(
                     emoji = draft.emoji?.takeIf { it.isNotBlank() },
                     color = draft.color,
                     categoryId = draft.categoryId,
-                    valueKind = draft.valueKind,
-                    valueUnit = draft.valueUnit?.takeIf { it.isNotBlank() },
                     sortOrder = (eventTypeDao.maxSortOrder() ?: -1) + 1,
                     archived = false,
                     createdAt = now,
                     updatedAt = now,
                 )
                 eventTypeDao.insert(entity)
-                SaveEventTypeResult.Success(entity.toDomain())
+                syncProperties(entity.id, draft.properties, now)
+                SaveEventTypeResult.Success(checkNotNull(getEventType(entity.id)))
             }
         }
     }
@@ -72,6 +102,8 @@ class RoomEventTypeRepository @Inject constructor(
     override suspend fun update(id: String, draft: EventTypeDraft): SaveEventTypeResult = db.withTransaction {
         val existing = eventTypeDao.getById(id)
         val name = draft.name.trim()
+        val storedKinds = propertyDao.getForType(id).associate { it.id to it.kind }
+        val invalidProperty = validatePropertyDrafts(draft.properties, storedKinds)
         when {
             existing == null -> SaveEventTypeResult.NotFound
 
@@ -79,18 +111,20 @@ class RoomEventTypeRepository @Inject constructor(
 
             !existing.archived && nameTaken(name, id) -> SaveEventTypeResult.NameTaken
 
+            invalidProperty != null -> invalidProperty
+
             else -> {
+                val now = clock.millis()
                 val updated = existing.copy(
                     name = name,
                     emoji = draft.emoji?.takeIf { it.isNotBlank() },
                     color = draft.color,
                     categoryId = draft.categoryId,
-                    valueKind = draft.valueKind,
-                    valueUnit = draft.valueUnit?.takeIf { it.isNotBlank() },
-                    updatedAt = clock.millis(),
+                    updatedAt = now,
                 )
                 eventTypeDao.update(updated)
-                SaveEventTypeResult.Success(updated.toDomain())
+                syncProperties(id, draft.properties, now)
+                SaveEventTypeResult.Success(checkNotNull(getEventType(id)))
             }
         }
     }
@@ -106,7 +140,74 @@ class RoomEventTypeRepository @Inject constructor(
                 val sortOrder = if (archived) existing.sortOrder else (eventTypeDao.maxSortOrder() ?: -1) + 1
                 val updated = existing.copy(archived = archived, sortOrder = sortOrder, updatedAt = clock.millis())
                 eventTypeDao.update(updated)
-                SaveEventTypeResult.Success(updated.toDomain())
+                SaveEventTypeResult.Success(checkNotNull(getEventType(id)))
+            }
+        }
+    }
+
+    /** Makes the stored properties of [typeId] equal to [drafts] (already validated). Call inside a transaction. */
+    private suspend fun syncProperties(typeId: String, drafts: List<PropertyDraft>, now: Long) {
+        val stored = propertyDao.getForType(typeId).associateBy { it.id }
+        val keptIds = drafts.mapNotNull { it.id }.filter { it in stored }.toSet()
+        stored.keys.filterNot { it in keptIds }.forEach { propertyDao.deleteProperty(it) }
+        val storedOptions = propertyDao.getOptionsForType(typeId).groupBy { it.propertyId }
+        drafts.forEachIndexed { index, draft ->
+            val current = draft.id?.let { stored[it] }
+            val unit = draft.unit?.trim()?.takeIf { it.isNotEmpty() && draft.kind == PropertyKind.NUMBER }
+            val propertyId = if (current != null) {
+                propertyDao.updateProperty(
+                    current.copy(
+                        name = draft.name.trim(),
+                        unit = unit,
+                        sortOrder = index,
+                        archived = draft.archived,
+                        updatedAt = now,
+                    ),
+                )
+                current.id
+            } else {
+                val newId = UUID.randomUUID().toString()
+                propertyDao.insertProperty(
+                    EventPropertyEntity(
+                        id = newId,
+                        eventTypeId = typeId,
+                        name = draft.name.trim(),
+                        kind = draft.kind,
+                        unit = unit,
+                        sortOrder = index,
+                        archived = draft.archived,
+                        config = null,
+                        createdAt = now,
+                        updatedAt = now,
+                    ),
+                )
+                newId
+            }
+            val options = if (draft.kind.isChoice) draft.options else emptyList()
+            syncOptions(propertyId, options, storedOptions[propertyId].orEmpty())
+        }
+    }
+
+    private suspend fun syncOptions(propertyId: String, drafts: List<OptionDraft>, stored: List<PropertyOptionEntity>) {
+        val byId = stored.associateBy { it.id }
+        val keptIds = drafts.mapNotNull { it.id }.filter { it in byId }.toSet()
+        stored.filterNot { it.id in keptIds }.forEach { propertyDao.deleteOption(it.id) }
+        drafts.forEachIndexed { index, draft ->
+            val current = draft.id?.let { byId[it] }
+            if (current != null) {
+                propertyDao.updateOption(
+                    current.copy(label = draft.label.trim(), sortOrder = index, archived = draft.archived),
+                )
+            } else {
+                propertyDao.insertOption(
+                    PropertyOptionEntity(
+                        id = UUID.randomUUID().toString(),
+                        propertyId = propertyId,
+                        label = draft.label.trim(),
+                        sortOrder = index,
+                        archived = draft.archived,
+                    ),
+                )
             }
         }
     }
@@ -123,6 +224,10 @@ class RoomEventTypeRepository @Inject constructor(
             }
         }
     }
+
+    override suspend fun countPropertyValues(propertyId: String): Int = propertyDao.countPropertyValues(propertyId)
+
+    override suspend fun countOptionUses(optionId: String): Int = propertyDao.countOptionUses(optionId)
 
     override suspend fun countDayEntries(id: String): Int = dayEntryDao.countForType(id)
 
@@ -149,4 +254,8 @@ class RoomEventTypeRepository @Inject constructor(
     }
 
     override suspend fun deleteCategory(id: String) = categoryDao.delete(id)
+
+    private companion object {
+        val TABLES = arrayOf("event_type", "event_property", "property_option")
+    }
 }

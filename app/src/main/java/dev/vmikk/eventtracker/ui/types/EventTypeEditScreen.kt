@@ -48,7 +48,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.vmikk.eventtracker.R
-import dev.vmikk.eventtracker.domain.model.ValueKind
 import dev.vmikk.eventtracker.ui.theme.TrackerTheme
 
 /** Create/edit form for one event type. Calls [onDone] after a successful save or on back. */
@@ -71,9 +70,17 @@ fun EventTypeEditScreen(
         onColorChange = viewModel::onColorChange,
         onCategoryChange = viewModel::onCategoryChange,
         onCreateCategory = viewModel::onCreateCategory,
-        onValueKindChange = viewModel::onValueKindChange,
-        onValueUnitChange = viewModel::onValueUnitChange,
         onSave = viewModel::onSave,
+        propertyActions = PropertyActions(
+            onAdd = viewModel::onAddProperty,
+            onEdit = viewModel::onEditProperty,
+            onRemove = viewModel::onRemoveProperty,
+            onMove = viewModel::onMoveProperty,
+            onSubmit = viewModel::onPropertyEditorSubmit,
+            onDismissEditor = viewModel::onPropertyEditorDismiss,
+            onConfirmRemoval = viewModel::onConfirmPropertyRemoval,
+            onDismissRemoval = viewModel::onDismissPropertyRemoval,
+        ),
         modifier = modifier,
     )
 }
@@ -87,9 +94,8 @@ fun EventTypeEditContent(
     onColorChange: (Int) -> Unit,
     onCategoryChange: (String?) -> Unit,
     onCreateCategory: (String) -> Unit,
-    onValueKindChange: (ValueKind) -> Unit,
-    onValueUnitChange: (String) -> Unit,
     onSave: () -> Unit,
+    propertyActions: PropertyActions,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -131,12 +137,25 @@ fun EventTypeEditContent(
                 onColorChange = onColorChange,
                 onCategoryChange = onCategoryChange,
                 onCreateCategory = onCreateCategory,
-                onValueKindChange = onValueKindChange,
-                onValueUnitChange = onValueUnitChange,
                 onSave = onSave,
+                propertyActions = propertyActions,
                 modifier = Modifier.padding(padding),
             )
         }
+    }
+    state.propertyEditor?.let { editor ->
+        PropertyEditorDialog(
+            editor = editor,
+            onSubmit = propertyActions.onSubmit,
+            onDismiss = propertyActions.onDismissEditor,
+        )
+    }
+    state.pendingPropertyRemoval?.let { pending ->
+        PropertyRemovalDialog(
+            pending = pending,
+            onConfirm = propertyActions.onConfirmRemoval,
+            onDismiss = propertyActions.onDismissRemoval,
+        )
     }
 }
 
@@ -148,9 +167,8 @@ private fun EditorForm(
     onColorChange: (Int) -> Unit,
     onCategoryChange: (String?) -> Unit,
     onCreateCategory: (String) -> Unit,
-    onValueKindChange: (ValueKind) -> Unit,
-    onValueUnitChange: (String) -> Unit,
     onSave: () -> Unit,
+    propertyActions: PropertyActions,
     modifier: Modifier = Modifier,
 ) {
     var showCustomColor by rememberSaveable { mutableStateOf(false) }
@@ -193,30 +211,7 @@ private fun EditorForm(
             onCategoryChange = onCategoryChange,
             onNewCategory = { showNewCategory = true },
         )
-        Section(stringResource(R.string.types_value_kind_label)) {
-            ValueKindSelector(selected = state.valueKind, onSelected = onValueKindChange)
-            when (state.valueKind) {
-                ValueKind.NUMBER -> OutlinedTextField(
-                    value = state.valueUnit,
-                    onValueChange = onValueUnitChange,
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                    label = { Text(stringResource(R.string.types_unit_label)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { onSave() }),
-                    shape = MaterialTheme.shapes.large,
-                )
-
-                ValueKind.DURATION -> Text(
-                    text = stringResource(R.string.types_kind_duration_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-
-                ValueKind.NONE -> Unit
-            }
-        }
+        PropertyListSection(rows = state.properties, actions = propertyActions)
     }
     if (showCustomColor) {
         CustomColorDialog(
@@ -303,30 +298,6 @@ private fun CategoryDropdown(
 }
 
 @Composable
-private fun ValueKindSelector(selected: ValueKind, onSelected: (ValueKind) -> Unit) {
-    val kinds = ValueKind.entries
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        kinds.forEachIndexed { index, kind ->
-            SegmentedButton(
-                selected = kind == selected,
-                onClick = { onSelected(kind) },
-                shape = SegmentedButtonDefaults.itemShape(index, kinds.size),
-            ) {
-                Text(
-                    stringResource(
-                        when (kind) {
-                            ValueKind.NONE -> R.string.types_kind_none
-                            ValueKind.NUMBER -> R.string.types_kind_number
-                            ValueKind.DURATION -> R.string.types_kind_duration
-                        },
-                    ),
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun PreviewHost(state: EventTypeEditUiState) {
     TrackerTheme(dynamicColor = false) {
         Surface {
@@ -338,9 +309,8 @@ private fun PreviewHost(state: EventTypeEditUiState) {
                 onColorChange = {},
                 onCategoryChange = {},
                 onCreateCategory = {},
-                onValueKindChange = {},
-                onValueUnitChange = {},
                 onSave = {},
+                propertyActions = PropertyActions(),
             )
         }
     }
@@ -369,8 +339,7 @@ private fun EditExistingPreview() = PreviewHost(
         color = 0xFF123456.toInt(),
         categoryId = "c1",
         categories = previewCategories,
-        valueKind = ValueKind.NUMBER,
-        valueUnit = "km",
+        properties = previewProperties,
     ),
 )
 
@@ -381,7 +350,6 @@ private fun EditErrorPreview() = PreviewHost(
         isLoading = false,
         name = "Running",
         color = 0xFF43A047.toInt(),
-        valueKind = ValueKind.DURATION,
         nameError = NameError.TAKEN,
     ),
 )

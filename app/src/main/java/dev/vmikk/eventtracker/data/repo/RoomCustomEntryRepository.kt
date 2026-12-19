@@ -15,7 +15,6 @@ import dev.vmikk.eventtracker.domain.model.ConvertCustomEntryResult
 import dev.vmikk.eventtracker.domain.model.CustomEntry
 import dev.vmikk.eventtracker.domain.model.EntryState
 import dev.vmikk.eventtracker.domain.model.EventTypePalette
-import dev.vmikk.eventtracker.domain.model.ValueKind
 import dev.vmikk.eventtracker.domain.model.normalizeCustomText
 import dev.vmikk.eventtracker.domain.repository.CustomEntryRepository
 import java.time.Clock
@@ -96,8 +95,6 @@ class RoomCustomEntryRepository @Inject constructor(
                 emoji = null,
                 color = EventTypePalette.colorFor(all.size),
                 categoryId = null,
-                valueKind = ValueKind.NONE,
-                valueUnit = null,
                 sortOrder = (eventTypeDao.maxSortOrder() ?: -1) + 1,
                 archived = false,
                 createdAt = now,
@@ -116,7 +113,6 @@ class RoomCustomEntryRepository @Inject constructor(
                         eventTypeId = type.id,
                         state = EntryState.HAPPENED,
                         count = 1,
-                        value = null,
                         note = custom.note,
                         updatedAt = now,
                     ),

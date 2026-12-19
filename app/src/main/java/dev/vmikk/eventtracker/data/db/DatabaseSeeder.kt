@@ -32,8 +32,8 @@ class DatabaseSeeder(
         )
         defaults.forEachIndexed { index, (nameRes, emoji, color) ->
             db.execSQL(
-                "INSERT INTO event_type (id, name, emoji, color, category_id, value_kind, value_unit, " +
-                    "sort_order, archived, created_at, updated_at) VALUES (?, ?, ?, ?, NULL, 'NONE', NULL, ?, 0, ?, ?)",
+                "INSERT INTO event_type (id, name, emoji, color, category_id, sort_order, archived, created_at, " +
+                    "updated_at) VALUES (?, ?, ?, ?, NULL, ?, 0, ?, ?)",
                 arrayOf<Any?>(UUID.randomUUID().toString(), context.getString(nameRes), emoji, color, index, now, now),
             )
         }

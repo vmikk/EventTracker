@@ -7,7 +7,8 @@ import dev.vmikk.eventtracker.domain.model.AddCustomEntryResult
 import dev.vmikk.eventtracker.domain.model.ConvertCustomEntryResult
 import dev.vmikk.eventtracker.domain.model.CustomEntry
 import dev.vmikk.eventtracker.domain.model.EntryState
-import dev.vmikk.eventtracker.domain.model.ValueKind
+import dev.vmikk.eventtracker.domain.model.EventType
+import dev.vmikk.eventtracker.domain.model.PropertyValue
 import dev.vmikk.eventtracker.domain.model.next
 import dev.vmikk.eventtracker.domain.model.normalizeCustomText
 import dev.vmikk.eventtracker.domain.repository.CustomEntryRepository
@@ -81,7 +82,7 @@ class DaySheetViewModel @Inject constructor(
                             type = type,
                             state = entry?.state,
                             count = entry?.count ?: 1,
-                            value = entry?.value,
+                            values = entry?.values.orEmpty(),
                             note = entry?.note,
                         )
                     },
@@ -116,7 +117,7 @@ class DaySheetViewModel @Inject constructor(
         }
     }
 
-    /** Cycles unset → HAPPENED → NOT_HAPPENED → unset. Going to HAPPENED on a NUMBER/DURATION type opens the prompt. */
+    /** Cycles unset → HAPPENED → NOT_HAPPENED → unset. Going to HAPPENED on a type with active properties opens the prompt. */
     fun onChipClick(typeId: String) {
         val epochDay = currentEpochDay() ?: return
         transient.update { it.copy(valuePrompt = null) }
@@ -126,8 +127,8 @@ class DaySheetViewModel @Inject constructor(
                 val entry = findEntry(epochDay, typeId)
                 val next = entry?.state.next()
                 dayEntryRepository.setState(epochDay, typeId, next)
-                if (next == EntryState.HAPPENED && type.valueKind != ValueKind.NONE) {
-                    transient.update { it.copy(valuePrompt = ValuePromptUi(type, entry?.value)) }
+                if (next == EntryState.HAPPENED && type.activeProperties.isNotEmpty()) {
+                    transient.update { it.copy(valuePrompt = ValuePromptUi(type, entry?.values.orEmpty())) }
                 }
             }
         }
@@ -142,27 +143,31 @@ class DaySheetViewModel @Inject constructor(
                 type = type,
                 state = entry?.state,
                 count = entry?.count ?: 1,
-                value = entry?.value,
+                values = entry?.values.orEmpty(),
                 note = entry?.note,
             )
             transient.update { it.copy(detailEditor = editor, valuePrompt = null) }
         }
     }
 
-    /** [value] null = skip (entry stays HAPPENED without value). */
-    fun onValueSubmit(typeId: String, value: Double?) {
+    /**
+     * Saves the prompt's values (property id → value; properties left empty are simply absent). Values of
+     * properties not shown in the prompt (archived) are kept. Use [onValuePromptDismiss] to skip.
+     */
+    fun onValuesSubmit(typeId: String, values: Map<String, PropertyValue>) {
         val epochDay = currentEpochDay()
         transient.update { it.copy(valuePrompt = null) }
-        if (value == null || epochDay == null) return
+        if (epochDay == null) return
         viewModelScope.launch {
             writeMutex.withLock {
                 val entry = findEntry(epochDay, typeId)
+                val type = eventTypeRepository.getEventType(typeId) ?: return@launch
                 dayEntryRepository.upsertDetails(
                     epochDay = epochDay,
                     eventTypeId = typeId,
                     state = EntryState.HAPPENED,
                     count = entry?.count ?: 1,
-                    value = value,
+                    values = mergeValues(type, entry?.values.orEmpty(), values),
                     note = entry?.note,
                 )
             }
@@ -173,8 +178,17 @@ class DaySheetViewModel @Inject constructor(
         transient.update { it.copy(valuePrompt = null) }
     }
 
-    /** [state] null = unset (deletes the entry). */
-    fun onDetailSave(typeId: String, state: EntryState?, count: Int, value: Double?, note: String?) {
+    /**
+     * [state] null = unset (deletes the entry). [values] holds the edited active properties; values of archived
+     * properties are kept. Values are dropped unless [state] is HAPPENED.
+     */
+    fun onDetailSave(
+        typeId: String,
+        state: EntryState?,
+        count: Int,
+        values: Map<String, PropertyValue>,
+        note: String?,
+    ) {
         val epochDay = currentEpochDay()
         transient.update { it.copy(detailEditor = null) }
         if (epochDay == null) return
@@ -183,19 +197,30 @@ class DaySheetViewModel @Inject constructor(
                 if (state == null) {
                     dayEntryRepository.setState(epochDay, typeId, null)
                 } else {
-                    val type = eventTypeRepository.getEventType(typeId)
+                    val type = eventTypeRepository.getEventType(typeId) ?: return@launch
                     val happened = state == EntryState.HAPPENED
+                    val stored = findEntry(epochDay, typeId)?.values.orEmpty()
                     dayEntryRepository.upsertDetails(
                         epochDay = epochDay,
                         eventTypeId = typeId,
                         state = state,
                         count = if (happened) count.coerceAtLeast(1) else 1,
-                        value = value.takeIf { happened && type != null && type.valueKind != ValueKind.NONE },
+                        values = if (happened) mergeValues(type, stored, values) else emptyMap(),
                         note = note,
                     )
                 }
             }
         }
+    }
+
+    /** Edited values replace those of active properties; stored values of archived properties are kept. */
+    private fun mergeValues(
+        type: EventType,
+        stored: Map<String, PropertyValue>,
+        edited: Map<String, PropertyValue>,
+    ): Map<String, PropertyValue> {
+        val activeIds = type.activeProperties.map { it.id }.toSet()
+        return stored.filterKeys { it !in activeIds } + edited.filterKeys { it in activeIds }
     }
 
     fun onDetailDismiss() {

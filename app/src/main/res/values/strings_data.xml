@@ -6,4 +6,7 @@
     <string name="seed_type_study">Study</string>
     <string name="seed_type_social">Social</string>
     <string name="seed_type_alcohol">Alcohol</string>
+    <!-- Names of the property created from a v1 single value during the v1 → v2 database migration -->
+    <string name="migration_property_number">Value</string>
+    <string name="migration_property_duration">Duration</string>
 </resources>

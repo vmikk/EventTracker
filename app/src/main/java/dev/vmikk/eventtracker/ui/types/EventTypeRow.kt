@@ -25,11 +25,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import dev.vmikk.eventtracker.R
+import dev.vmikk.eventtracker.domain.model.EventProperty
 import dev.vmikk.eventtracker.domain.model.EventType
-import dev.vmikk.eventtracker.domain.model.ValueKind
+import dev.vmikk.eventtracker.domain.model.PropertyKind
 import dev.vmikk.eventtracker.ui.components.EventTypeIcon
 import dev.vmikk.eventtracker.ui.theme.TrackerTheme
 
@@ -72,7 +74,9 @@ fun EventTypeRow(
             )
         },
         leadingContent = { EventTypeIcon(emoji = type.emoji, color = type.color, size = 40.dp) },
-        supportingContent = supportingText(row)?.let { text -> { Text(text) } },
+        supportingContent = supportingText(row)?.let { text ->
+            { Text(text, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+        },
         trailingContent = {
             Row {
                 dragHandle?.invoke()
@@ -91,13 +95,12 @@ fun EventTypeRow(
 
 @Composable
 private fun supportingText(row: EventTypeRowUi): String? {
-    val hint = when (row.type.valueKind) {
-        ValueKind.NONE -> null
-
-        ValueKind.NUMBER -> row.type.valueUnit?.let { stringResource(R.string.types_hint_number_unit, it) }
-            ?: stringResource(R.string.types_hint_number)
-
-        ValueKind.DURATION -> stringResource(R.string.types_hint_duration)
+    val hint = row.type.activeProperties.takeIf { it.isNotEmpty() }?.let { properties ->
+        val separator = stringResource(R.string.types_property_list_separator)
+        properties.map { property ->
+            val unit = property.unit?.takeIf { property.kind == PropertyKind.NUMBER && it.isNotBlank() }
+            if (unit != null) stringResource(R.string.types_property_with_unit, property.name, unit) else property.name
+        }.joinToString(separator)
     }
     val category = row.categoryName
     return when {
@@ -142,8 +145,7 @@ internal fun previewType(
     id: String,
     name: String,
     emoji: String? = null,
-    kind: ValueKind = ValueKind.NONE,
-    unit: String? = null,
+    properties: List<EventProperty> = emptyList(),
     archived: Boolean = false,
 ) = EventType(
     id = id,
@@ -151,12 +153,11 @@ internal fun previewType(
     emoji = emoji,
     color = 0xFF1E88E5.toInt(),
     categoryId = null,
-    valueKind = kind,
-    valueUnit = unit,
     sortOrder = 0,
     archived = archived,
     createdAt = 0,
     updatedAt = 0,
+    properties = properties,
 )
 
 @PreviewLightDark
@@ -165,7 +166,7 @@ private fun EventTypeRowPreview() {
     TrackerTheme(dynamicColor = false) {
         Surface {
             EventTypeRow(
-                row = EventTypeRowUi(previewType("1", "Running", "🏃", ValueKind.NUMBER, "km"), "Fitness"),
+                row = EventTypeRowUi(previewType("1", "Running", "🏃"), "Fitness"),
                 onClick = {},
                 onArchiveToggle = {},
                 onDelete = {},
@@ -181,7 +182,27 @@ private fun EventTypeRowArchivedPreview() {
     TrackerTheme(dynamicColor = false) {
         Surface {
             EventTypeRow(
-                row = EventTypeRowUi(previewType("2", "Reading", null, ValueKind.DURATION, archived = true), null),
+                row = EventTypeRowUi(previewType("2", "Reading", null, archived = true), null),
+                onClick = {},
+                onArchiveToggle = {},
+                onDelete = {},
+            )
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun EventTypeRowPropertiesPreview() {
+    val properties = listOf(
+        EventProperty("p1", "1", "Distance", PropertyKind.NUMBER, unit = "km", sortOrder = 0),
+        EventProperty("p2", "1", "Time of day", PropertyKind.SINGLE_CHOICE, sortOrder = 1),
+        EventProperty("p3", "1", "Hidden one", PropertyKind.BOOLEAN, sortOrder = 2, archived = true),
+    )
+    TrackerTheme(dynamicColor = false) {
+        Surface {
+            EventTypeRow(
+                row = EventTypeRowUi(previewType("1", "Running", "🏃", properties), "Fitness"),
                 onClick = {},
                 onArchiveToggle = {},
                 onDelete = {},

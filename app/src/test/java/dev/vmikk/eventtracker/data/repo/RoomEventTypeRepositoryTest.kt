@@ -5,7 +5,6 @@ import dev.vmikk.eventtracker.domain.model.EntryState
 import dev.vmikk.eventtracker.domain.model.EventType
 import dev.vmikk.eventtracker.domain.model.EventTypeDraft
 import dev.vmikk.eventtracker.domain.model.SaveEventTypeResult
-import dev.vmikk.eventtracker.domain.model.ValueKind
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -71,13 +70,11 @@ class RoomEventTypeRepositoryTest {
         val cat = repo.createCategory("Sport")
         val result = repo.update(
             a.id,
-            EventTypeDraft("Jog", "🏃", 5, cat.id, ValueKind.NUMBER, "km"),
+            EventTypeDraft("Jog", "🏃", 5, cat.id),
         ) as SaveEventTypeResult.Success
         assertEquals("Jog", result.eventType.name)
         assertEquals("🏃", result.eventType.emoji)
         assertEquals(cat.id, result.eventType.categoryId)
-        assertEquals(ValueKind.NUMBER, result.eventType.valueKind)
-        assertEquals("km", result.eventType.valueUnit)
         assertEquals(a.sortOrder, result.eventType.sortOrder)
         assertEquals(result.eventType, repo.getEventType(a.id))
     }

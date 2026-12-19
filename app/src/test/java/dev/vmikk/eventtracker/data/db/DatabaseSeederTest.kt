@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import dev.vmikk.eventtracker.domain.model.EventTypePalette
-import dev.vmikk.eventtracker.domain.model.ValueKind
 import dev.vmikk.eventtracker.testing.fixedClock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -38,7 +37,7 @@ class DatabaseSeederTest {
             assertEquals(listOf(0, 1, 2, 3), types.map { it.sortOrder })
             assertEquals(4, types.map { it.color }.distinct().size)
             assertTrue(types.all { it.color in EventTypePalette.colors })
-            assertTrue(types.all { it.valueKind == ValueKind.NONE && !it.archived && it.categoryId == null })
+            assertTrue(types.all { !it.archived && it.categoryId == null })
             assertTrue(types.all { it.createdAt == clock.millis() && it.updatedAt == clock.millis() })
             assertEquals(4, types.map { it.id }.distinct().size)
         } finally {

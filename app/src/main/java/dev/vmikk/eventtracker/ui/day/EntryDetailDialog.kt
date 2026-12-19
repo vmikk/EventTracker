@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -30,12 +29,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import dev.vmikk.eventtracker.R
 import dev.vmikk.eventtracker.domain.model.EntryState
-import dev.vmikk.eventtracker.domain.model.ValueKind
+import dev.vmikk.eventtracker.domain.model.PropertyValue
 import dev.vmikk.eventtracker.ui.components.EventTypeIcon
 import dev.vmikk.eventtracker.ui.theme.TrackerTheme
 
@@ -43,17 +41,17 @@ import dev.vmikk.eventtracker.ui.theme.TrackerTheme
 @Composable
 fun EntryDetailDialog(
     editor: EntryDetailUi,
-    onSave: (state: EntryState?, count: Int, value: Double?, note: String?) -> Unit,
+    onSave: (state: EntryState?, count: Int, values: Map<String, PropertyValue>, note: String?) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var state by remember(editor) { mutableStateOf(editor.state) }
     var count by remember(editor) { mutableIntStateOf(editor.count) }
-    var valueText by remember(editor) { mutableStateOf(formatForInput(editor.value)) }
+    var form by remember(editor) { mutableStateOf(PropertyForm.create(editor.type.activeProperties, editor.values)) }
     var note by remember(editor) { mutableStateOf(editor.note.orEmpty()) }
 
-    val hasValue = editor.type.valueKind != ValueKind.NONE
-    val valid = isValidDecimalInput(valueText)
+    val happened = state == EntryState.HAPPENED
+    val valid = !happened || form.isValid
     val options = listOf(
         null to R.string.day_detail_state_unset,
         EntryState.HAPPENED to R.string.day_detail_state_happened,
@@ -76,7 +74,7 @@ fun EntryDetailDialog(
                         ) { Text(stringResource(label), maxLines = 2) }
                     }
                 }
-                if (state == EntryState.HAPPENED) {
+                if (happened) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = stringResource(R.string.day_detail_count),
@@ -91,18 +89,7 @@ fun EntryDetailDialog(
                             Icon(Icons.Filled.Add, stringResource(R.string.day_detail_count_increase))
                         }
                     }
-                    if (hasValue) {
-                        OutlinedTextField(
-                            value = valueText,
-                            onValueChange = { valueText = it },
-                            label = { Text(stringResource(R.string.day_value_label)) },
-                            suffix = unitLabel(editor.type)?.let { { Text(it) } },
-                            isError = !valid,
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
+                    PropertyInputs(form = form, onFormChange = { form = it })
                 }
                 OutlinedTextField(
                     value = note,
@@ -114,7 +101,9 @@ fun EntryDetailDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(state, count, parseDecimal(valueText), note) }, enabled = valid) {
+            TextButton(onClick = {
+                onSave(state, count, if (happened) form.toValues() else emptyMap(), note)
+            }, enabled = valid) {
                 Text(stringResource(R.string.day_action_save))
             }
         },
@@ -130,7 +119,13 @@ private fun EntryDetailDialogPreview() {
     TrackerTheme(dynamicColor = false) {
         Surface {
             EntryDetailDialog(
-                editor = EntryDetailUi(DayPreviewData.run, EntryState.HAPPENED, 2, 5.5, "Morning loop"),
+                editor = EntryDetailUi(
+                    DayPreviewData.runFull,
+                    EntryState.HAPPENED,
+                    2,
+                    DayPreviewData.runValues,
+                    "Morning loop",
+                ),
                 onSave = { _, _, _, _ -> },
                 onDismiss = {},
             )

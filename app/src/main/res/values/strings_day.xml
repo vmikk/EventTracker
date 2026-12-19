@@ -16,9 +16,10 @@
     <string name="day_chip_change_state">Change state</string>
     <string name="day_chip_edit_details">Edit details</string>
     <string name="day_count_format">×%1$d</string>
-    <string name="day_value_with_unit">%1$s %2$s</string>
-    <string name="day_value_minutes">%1$s min</string>
-    <string name="day_unit_minutes">min</string>
+    <string name="day_duration_minutes">%1$d min</string>
+    <string name="day_duration_hours">%1$d h</string>
+    <string name="day_duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="day_value_negated">%1$s: no</string>
 
     <!-- Empty state -->
     <string name="day_no_types_title">No event types yet</string>
@@ -26,8 +27,12 @@
     <string name="day_no_types_action">Manage event types</string>
 
     <!-- Value prompt -->
-    <string name="day_value_prompt_title">How much: %1$s?</string>
-    <string name="day_value_label">Value</string>
+    <string name="day_value_prompt_title">How was it: %1$s?</string>
+    <string name="day_property_yes">Yes</string>
+    <string name="day_property_no">No</string>
+    <string name="day_property_duration_hint">e.g. 45 or 1:30</string>
+    <string name="day_property_error_number">Enter a number, e.g. 5.5</string>
+    <string name="day_property_error_duration">Use minutes (90), 1:30 or 1h 30m</string>
     <string name="day_action_save">Save</string>
     <string name="day_action_skip">Skip</string>
     <string name="day_action_cancel">Cancel</string>

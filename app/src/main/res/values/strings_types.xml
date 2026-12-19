@@ -16,9 +16,6 @@
     <string name="types_delete">Delete</string>
     <string name="types_move_up">Move up</string>
     <string name="types_move_down">Move down</string>
-    <string name="types_hint_number_unit">Number · %1$s</string>
-    <string name="types_hint_number">Number</string>
-    <string name="types_hint_duration">Duration</string>
     <string name="types_hint_separator">%1$s · %2$s</string>
     <string name="types_delete_title">Delete event type?</string>
     <plurals name="types_delete_message">
@@ -50,10 +47,57 @@
     <string name="types_category_new">New category…</string>
     <string name="types_category_new_title">New category</string>
     <string name="types_category_new_name">Category name</string>
-    <string name="types_value_kind_label">Value</string>
-    <string name="types_kind_none">None</string>
+
+    <!-- Properties -->
+    <string name="types_properties_title">Properties</string>
+    <string name="types_properties_empty">Add fields like distance or time of day</string>
+    <string name="types_property_add">Add property</string>
+    <string name="types_property_remove">Remove %1$s</string>
+    <string name="types_property_hidden">Hidden</string>
+    <string name="types_property_list_separator">" · "</string>
+    <string name="types_property_options_separator">", "</string>
+    <string name="types_property_with_unit">%1$s (%2$s)</string>
     <string name="types_kind_number">Number</string>
     <string name="types_kind_duration">Duration</string>
-    <string name="types_kind_duration_hint">Durations are entered in minutes.</string>
+    <string name="types_kind_boolean">Yes / No</string>
+    <string name="types_kind_single_choice">Single choice</string>
+    <string name="types_kind_multi_choice">Multiple choice</string>
+    <string name="types_kind_text">Text</string>
+    <plurals name="types_property_remove_message">
+        <item quantity="one">“%1$s” has %2$d recorded value. Removing the property deletes it when you save.</item>
+        <item quantity="other">“%1$s” has %2$d recorded values. Removing the property deletes them when you save.</item>
+    </plurals>
+    <string name="types_property_remove_title">Remove property?</string>
+    <string name="types_property_remove_confirm">Remove</string>
+
+    <!-- Property dialog -->
+    <string name="types_property_dialog_new">New property</string>
+    <string name="types_property_dialog_edit">Edit property</string>
+    <string name="types_property_name_label">Name</string>
+    <string name="types_property_kind_label">Type</string>
+    <string name="types_property_kind_locked">The type can’t be changed after the property is created. Remove it and add a new one instead.</string>
     <string name="types_unit_label">Unit (e.g. km, pages)</string>
+    <string name="types_kind_duration_hint">Durations are entered in minutes (or hours and minutes).</string>
+    <string name="types_property_hide_label">Hide from input</string>
+    <string name="types_property_hide_supporting">Keeps recorded values but stops asking for this property.</string>
+    <string name="types_options_title">Options</string>
+    <string name="types_option_label">Option %1$d</string>
+    <string name="types_option_add">Add option</string>
+    <string name="types_option_remove">Remove option %1$s</string>
+    <string name="types_option_move_up">Move %1$s up</string>
+    <string name="types_option_move_down">Move %1$s down</string>
+    <string name="types_option_hidden">Hidden</string>
+    <string name="types_option_remove_title">Remove option?</string>
+    <plurals name="types_option_remove_message">
+        <item quantity="one">“%1$s” is used in %2$d entry. Removing it deletes that selection. You can hide the option instead to keep the history.</item>
+        <item quantity="other">“%1$s” is used in %2$d entries. Removing it deletes those selections. You can hide the option instead to keep the history.</item>
+    </plurals>
+    <string name="types_option_remove_anyway">Remove</string>
+    <string name="types_option_hide_instead">Hide instead</string>
+    <string name="types_property_error_blank_name">Enter a name</string>
+    <string name="types_property_error_duplicate_name">Another property already has this name</string>
+    <string name="types_property_error_kind_changed">The type of an existing property can’t be changed</string>
+    <string name="types_property_error_no_options">Add at least one visible option</string>
+    <string name="types_property_error_blank_option">Options can’t be empty</string>
+    <string name="types_property_error_duplicate_option">Options must be different</string>
 </resources>

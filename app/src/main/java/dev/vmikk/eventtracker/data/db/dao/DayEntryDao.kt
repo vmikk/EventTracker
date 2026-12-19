@@ -15,6 +15,9 @@ interface DayEntryDao {
     @Query("SELECT * FROM day_entry WHERE epoch_day BETWEEN :from AND :to ORDER BY epoch_day, event_type_id")
     fun observeRange(from: Long, to: Long): Flow<List<DayEntryEntity>>
 
+    @Query("SELECT * FROM day_entry WHERE epoch_day BETWEEN :from AND :to ORDER BY epoch_day, event_type_id")
+    suspend fun getRange(from: Long, to: Long): List<DayEntryEntity>
+
     @Query("SELECT * FROM day_entry WHERE epoch_day = :epochDay AND event_type_id = :eventTypeId")
     suspend fun get(epochDay: Long, eventTypeId: String): DayEntryEntity?
 

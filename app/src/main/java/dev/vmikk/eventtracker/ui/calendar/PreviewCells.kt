@@ -2,7 +2,6 @@ package dev.vmikk.eventtracker.ui.calendar
 
 import dev.vmikk.eventtracker.domain.model.EntryState
 import dev.vmikk.eventtracker.domain.model.EventType
-import dev.vmikk.eventtracker.domain.model.ValueKind
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -12,7 +11,7 @@ internal object PreviewCells {
     val today: LocalDate = LocalDate.of(2026, 12, 17)
 
     private fun type(id: String, name: String, emoji: String?, color: Int, order: Int) = EventType(
-        id, name, emoji, color, null, ValueKind.NONE, null, order, false, 0L, 0L,
+        id, name, emoji, color, null, order, false, 0L, 0L,
     )
 
     val types = listOf(

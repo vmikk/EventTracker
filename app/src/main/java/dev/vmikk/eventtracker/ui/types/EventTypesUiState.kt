@@ -1,7 +1,8 @@
 package dev.vmikk.eventtracker.ui.types
 
 import dev.vmikk.eventtracker.domain.model.EventType
-import dev.vmikk.eventtracker.domain.model.ValueKind
+import dev.vmikk.eventtracker.domain.model.PropertyDraft
+import dev.vmikk.eventtracker.domain.model.PropertyError
 
 /**
  * @property active non-archived types in user order (reflects in-progress drag moves).
@@ -34,6 +35,11 @@ sealed interface EventTypesMessage {
 /**
  * Editor form. [nameError] is set after a failed save (or live for blank after first edit).
  * [saved] becomes true after a successful save; the screen then calls its `onDone`.
+ *
+ * Property edits are local until [EventTypeEditViewModel.onSave] (one repository update).
+ * @property properties current property list in order (drag to reorder).
+ * @property propertyEditor open add/edit property dialog, or null.
+ * @property pendingPropertyRemoval confirmation for removing a property that has recorded values, or null.
  */
 data class EventTypeEditUiState(
     val isLoading: Boolean = true,
@@ -43,8 +49,9 @@ data class EventTypeEditUiState(
     val color: Int = 0,
     val categoryId: String? = null,
     val categories: List<CategoryOptionUi> = emptyList(),
-    val valueKind: ValueKind = ValueKind.NONE,
-    val valueUnit: String = "",
+    val properties: List<PropertyRowUi> = emptyList(),
+    val propertyEditor: PropertyEditorUi? = null,
+    val pendingPropertyRemoval: PendingPropertyRemovalUi? = null,
     val nameError: NameError? = null,
     val isSaving: Boolean = false,
     val saved: Boolean = false,
@@ -53,3 +60,34 @@ data class EventTypeEditUiState(
 data class CategoryOptionUi(val id: String, val name: String)
 
 enum class NameError { BLANK, TAKEN }
+
+/**
+ * One property in the editor list. [key] is stable for the editing session: the stored property id, or a local
+ * `new-N` key for properties added in this session (then `draft.id` is null).
+ * [valueCount] number of recorded values (0 for new properties).
+ */
+data class PropertyRowUi(
+    val key: String,
+    val draft: PropertyDraft,
+    val valueCount: Int = 0,
+)
+
+/**
+ * Add/edit dialog for one property. [key] null = adding a new property. [kindLocked] for stored properties (their
+ * kind cannot change). [error] after a rejected submit. [optionUses] stored option id → number of entries using it
+ * (to warn before deleting a used option; archiving keeps history).
+ */
+data class PropertyEditorUi(
+    val key: String?,
+    val initial: PropertyDraft,
+    val kindLocked: Boolean,
+    val error: PropertyError? = null,
+    val optionUses: Map<String, Int> = emptyMap(),
+)
+
+/** Removing the property [key] will delete [valueCount] recorded values on save. */
+data class PendingPropertyRemovalUi(
+    val key: String,
+    val name: String,
+    val valueCount: Int,
+)

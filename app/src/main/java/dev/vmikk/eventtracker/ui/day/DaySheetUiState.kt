@@ -3,14 +3,15 @@ package dev.vmikk.eventtracker.ui.day
 import dev.vmikk.eventtracker.domain.model.CustomEntry
 import dev.vmikk.eventtracker.domain.model.EntryState
 import dev.vmikk.eventtracker.domain.model.EventType
+import dev.vmikk.eventtracker.domain.model.PropertyValue
 import java.time.LocalDate
 
 /**
  * @property chips one per non-archived event type, in user order.
  * @property customInput current text of the "add custom event" field.
  * @property suggestions autocomplete for [customInput] (past custom texts, excluding ones already on this day).
- * @property valuePrompt inline value input shown after a NUMBER/DURATION type was tapped to HAPPENED.
- * @property detailEditor long-press editor (count, value, note) or null.
+ * @property valuePrompt inline property inputs shown after a type with active properties was tapped to HAPPENED.
+ * @property detailEditor long-press editor (state, count, property values, note) or null.
  * @property message one-shot message; the UI shows it (snackbar) and then calls `onMessageShown()`.
  */
 data class DaySheetUiState(
@@ -26,25 +27,29 @@ data class DaySheetUiState(
     val message: DaySheetMessage? = null,
 )
 
-/** `state == null` means unset. */
+/**
+ * `state == null` means unset. [values] are the recorded property values (property id → value), only for HAPPENED;
+ * look properties up in `type.properties` (may include archived ones that still have values).
+ */
 data class DayChipUi(
     val type: EventType,
     val state: EntryState?,
     val count: Int = 1,
-    val value: Double? = null,
+    val values: Map<String, PropertyValue> = emptyMap(),
     val note: String? = null,
 )
 
+/** Inputs for `type.activeProperties`, prefilled with [initialValues]. */
 data class ValuePromptUi(
     val type: EventType,
-    val initialValue: Double?,
+    val initialValues: Map<String, PropertyValue>,
 )
 
 data class EntryDetailUi(
     val type: EventType,
     val state: EntryState?,
     val count: Int,
-    val value: Double?,
+    val values: Map<String, PropertyValue>,
     val note: String?,
 )
 

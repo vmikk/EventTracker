@@ -18,9 +18,10 @@ class TestDb(val clock: Clock = fixedClock()) {
         db.eventTypeDao(),
         db.categoryDao(),
         db.dayEntryDao(),
+        db.propertyDao(),
         clock,
     )
-    val dayEntries = RoomDayEntryRepository(db, db.dayEntryDao(), clock)
+    val dayEntries = RoomDayEntryRepository(db, db.dayEntryDao(), db.entryValueDao(), db.propertyDao(), clock)
     val customEntries = RoomCustomEntryRepository(db, db.customEntryDao(), db.eventTypeDao(), db.dayEntryDao(), clock)
 
     fun close() = db.close()

@@ -55,6 +55,10 @@ android {
         // Version-catalog "newer version available" checks are noise between milestones; versions are bumped deliberately.
         disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
     }
+
+    // Exported Room schemas are read by MigrationTestHelper in Robolectric unit tests, which only see the merged
+    // assets of the tested variant (test source-set assets are ignored). Debug builds only; release is unaffected.
+    sourceSets.getByName("debug").assets.directories.add("$projectDir/schemas")
 }
 
 kotlin {

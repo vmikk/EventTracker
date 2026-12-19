@@ -13,6 +13,9 @@ interface EventTypeDao {
     @Query("SELECT * FROM event_type WHERE (:includeArchived OR archived = 0) ORDER BY sort_order, name")
     fun observeAll(includeArchived: Boolean): Flow<List<EventTypeEntity>>
 
+    @Query("SELECT * FROM event_type WHERE (:includeArchived OR archived = 0) ORDER BY sort_order, name")
+    suspend fun getAllFiltered(includeArchived: Boolean): List<EventTypeEntity>
+
     @Query("SELECT * FROM event_type WHERE id = :id")
     fun observeById(id: String): Flow<EventTypeEntity?>
 

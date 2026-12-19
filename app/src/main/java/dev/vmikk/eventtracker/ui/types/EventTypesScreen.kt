@@ -46,7 +46,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.vmikk.eventtracker.R
-import dev.vmikk.eventtracker.domain.model.ValueKind
 import dev.vmikk.eventtracker.ui.theme.TrackerTheme
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -305,8 +304,8 @@ private fun previewState(
 ) = EventTypesUiState(
     isLoading = isLoading,
     active = listOf(
-        EventTypeRowUi(previewType("1", "Running", "🏃", ValueKind.NUMBER, "km"), "Fitness"),
-        EventTypeRowUi(previewType("2", "Reading", "📚", ValueKind.DURATION), null),
+        EventTypeRowUi(previewType("1", "Running", "🏃"), "Fitness"),
+        EventTypeRowUi(previewType("2", "Reading", "📚"), null),
         EventTypeRowUi(previewType("3", "Meditation"), "Wellbeing"),
     ),
     archived = if (withArchived) {

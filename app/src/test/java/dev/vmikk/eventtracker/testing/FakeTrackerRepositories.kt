@@ -6,12 +6,18 @@ import dev.vmikk.eventtracker.domain.model.ConvertCustomEntryResult
 import dev.vmikk.eventtracker.domain.model.CustomEntry
 import dev.vmikk.eventtracker.domain.model.DayEntry
 import dev.vmikk.eventtracker.domain.model.EntryState
+import dev.vmikk.eventtracker.domain.model.EventProperty
 import dev.vmikk.eventtracker.domain.model.EventType
 import dev.vmikk.eventtracker.domain.model.EventTypeDraft
 import dev.vmikk.eventtracker.domain.model.EventTypePalette
+import dev.vmikk.eventtracker.domain.model.PropertyDraft
+import dev.vmikk.eventtracker.domain.model.PropertyKind
+import dev.vmikk.eventtracker.domain.model.PropertyOption
+import dev.vmikk.eventtracker.domain.model.PropertyValue
 import dev.vmikk.eventtracker.domain.model.SaveEventTypeResult
-import dev.vmikk.eventtracker.domain.model.ValueKind
 import dev.vmikk.eventtracker.domain.model.normalizeCustomText
+import dev.vmikk.eventtracker.domain.model.sanitizeValues
+import dev.vmikk.eventtracker.domain.model.validatePropertyDrafts
 import dev.vmikk.eventtracker.domain.repository.CustomEntryRepository
 import dev.vmikk.eventtracker.domain.repository.DayEntryRepository
 import dev.vmikk.eventtracker.domain.repository.EventTypeRepository
@@ -24,7 +30,7 @@ import kotlinx.coroutines.flow.update
 /**
  * Shared in-memory store backing the three fake repositories, so cross-repository behaviour
  * (cascade delete, convert custom → type) works in ViewModel tests. Follows the repository KDoc contracts.
- * Ids are deterministic ("type-1", "custom-1", ...); time comes from [now].
+ * Ids are deterministic ("type-1", "prop-2", "opt-3", "custom-4", ...); time comes from [now].
  */
 class FakeTrackerStore(var now: Long = 1_000L) {
     val types = MutableStateFlow<List<EventType>>(emptyList())
@@ -35,11 +41,14 @@ class FakeTrackerStore(var now: Long = 1_000L) {
 
     fun newId(prefix: String) = "$prefix-${nextId++}"
 
-    /** Convenience for tests: adds a type directly and returns it. */
+    /**
+     * Convenience for tests: adds a type directly and returns it. [properties] get fresh ids ("prop-N", options
+     * "opt-N"); look them up on the returned type, e.g. `type.properties[0].options[1].id`.
+     */
     fun addType(
         name: String,
         emoji: String? = null,
-        valueKind: ValueKind = ValueKind.NONE,
+        properties: List<PropertyDraft> = emptyList(),
         archived: Boolean = false,
         id: String = newId("type"),
     ): EventType {
@@ -49,15 +58,63 @@ class FakeTrackerStore(var now: Long = 1_000L) {
             emoji = emoji,
             color = EventTypePalette.colorFor(types.value.size),
             categoryId = null,
-            valueKind = valueKind,
-            valueUnit = null,
             sortOrder = types.value.size,
             archived = archived,
             createdAt = now,
             updatedAt = now,
+            properties = buildProperties(id, properties, emptyList()),
         )
         types.update { it + type }
         return type
+    }
+
+    /** Applies [drafts] to [current] like the Room repository does (ids kept when known, new ones generated). */
+    fun buildProperties(
+        typeId: String,
+        drafts: List<PropertyDraft>,
+        current: List<EventProperty>,
+    ): List<EventProperty> {
+        val byId = current.associateBy { it.id }
+        return drafts.mapIndexed { index, draft ->
+            val existing = draft.id?.let { byId[it] }
+            val existingOptions = existing?.options.orEmpty().associateBy { it.id }
+            EventProperty(
+                id = existing?.id ?: newId("prop"),
+                eventTypeId = typeId,
+                name = draft.name.trim(),
+                kind = draft.kind,
+                unit = draft.unit?.trim()?.takeIf { it.isNotEmpty() && draft.kind == PropertyKind.NUMBER },
+                options = if (!draft.kind.isChoice) {
+                    emptyList()
+                } else {
+                    draft.options.mapIndexed { i, option ->
+                        PropertyOption(
+                            id = option.id?.takeIf { it in existingOptions } ?: newId("opt"),
+                            label = option.label.trim(),
+                            sortOrder = i,
+                            archived = option.archived,
+                        )
+                    }
+                },
+                sortOrder = index,
+                archived = draft.archived,
+            )
+        }
+    }
+
+    /** Drops stored values whose property/option no longer exists on the type (mirrors FK cascades). */
+    fun pruneValues(type: EventType) {
+        dayEntries.update { list ->
+            list.map { entry ->
+                if (entry.eventTypeId !=
+                    type.id
+                ) {
+                    entry
+                } else {
+                    entry.copy(values = sanitizeValues(type.properties, entry.values))
+                }
+            }
+        }
     }
 
     val eventTypeRepository = FakeEventTypeRepository(this)
@@ -84,18 +141,19 @@ class FakeEventTypeRepository(private val store: FakeTrackerStore) : EventTypeRe
         val name = draft.name.trim()
         if (name.isEmpty()) return SaveEventTypeResult.BlankName
         if (nameTaken(name, null)) return SaveEventTypeResult.NameTaken
+        validatePropertyDrafts(draft.properties)?.let { return it }
+        val id = store.newId("type")
         val type = EventType(
-            id = store.newId("type"),
+            id = id,
             name = name,
             emoji = draft.emoji?.takeIf { it.isNotBlank() },
             color = draft.color,
             categoryId = draft.categoryId,
-            valueKind = draft.valueKind,
-            valueUnit = draft.valueUnit?.takeIf { it.isNotBlank() },
             sortOrder = (store.types.value.maxOfOrNull { it.sortOrder } ?: -1) + 1,
             archived = false,
             createdAt = store.now,
             updatedAt = store.now,
+            properties = store.buildProperties(id, draft.properties, emptyList()),
         )
         store.types.update { it + type }
         return SaveEventTypeResult.Success(type)
@@ -106,16 +164,17 @@ class FakeEventTypeRepository(private val store: FakeTrackerStore) : EventTypeRe
         val name = draft.name.trim()
         if (name.isEmpty()) return SaveEventTypeResult.BlankName
         if (!existing.archived && nameTaken(name, id)) return SaveEventTypeResult.NameTaken
+        validatePropertyDrafts(draft.properties, existing.properties.associate { it.id to it.kind })?.let { return it }
         val updated = existing.copy(
             name = name,
             emoji = draft.emoji?.takeIf { it.isNotBlank() },
             color = draft.color,
             categoryId = draft.categoryId,
-            valueKind = draft.valueKind,
-            valueUnit = draft.valueUnit?.takeIf { it.isNotBlank() },
             updatedAt = store.now,
+            properties = store.buildProperties(id, draft.properties, existing.properties),
         )
         store.types.update { list -> list.map { if (it.id == id) updated else it } }
+        store.pruneValues(updated)
         return SaveEventTypeResult.Success(updated)
     }
 
@@ -138,6 +197,13 @@ class FakeEventTypeRepository(private val store: FakeTrackerStore) : EventTypeRe
             val ordered = idsInOrder.mapNotNull { id -> list.firstOrNull { it.id == id } } + rest
             ordered.mapIndexed { index, type -> type.copy(sortOrder = index) }
         }
+    }
+
+    override suspend fun countPropertyValues(propertyId: String): Int =
+        store.dayEntries.value.count { propertyId in it.values }
+
+    override suspend fun countOptionUses(optionId: String): Int = store.dayEntries.value.count { entry ->
+        entry.values.values.any { it is PropertyValue.Choice && optionId in it.optionIds }
     }
 
     override suspend fun countDayEntries(id: String): Int = store.dayEntries.value.count { it.eventTypeId == id }
@@ -185,7 +251,7 @@ class FakeDayEntryRepository(private val store: FakeTrackerStore) : DayEntryRepo
             existing == null -> put(DayEntry(epochDay, eventTypeId, state, updatedAt = store.now))
 
             state == EntryState.NOT_HAPPENED ->
-                put(existing.copy(state = state, count = 1, value = null, updatedAt = store.now))
+                put(existing.copy(state = state, count = 1, values = emptyMap(), updatedAt = store.now))
 
             else -> put(existing.copy(state = state, updatedAt = store.now))
         }
@@ -196,16 +262,18 @@ class FakeDayEntryRepository(private val store: FakeTrackerStore) : DayEntryRepo
         eventTypeId: String,
         state: EntryState,
         count: Int,
-        value: Double?,
+        values: Map<String, PropertyValue>,
         note: String?,
     ) {
+        val happened = state == EntryState.HAPPENED
+        val properties = store.types.value.firstOrNull { it.id == eventTypeId }?.properties.orEmpty()
         put(
             DayEntry(
                 epochDay = epochDay,
                 eventTypeId = eventTypeId,
                 state = state,
-                count = count.coerceAtLeast(1),
-                value = value,
+                count = if (happened) count.coerceAtLeast(1) else 1,
+                values = if (happened) sanitizeValues(properties, values) else emptyMap(),
                 note = note?.takeIf { it.isNotBlank() },
                 updatedAt = store.now,
             ),

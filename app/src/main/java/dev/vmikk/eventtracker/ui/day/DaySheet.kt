@@ -46,6 +46,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.vmikk.eventtracker.R
 import dev.vmikk.eventtracker.domain.model.EntryState
+import dev.vmikk.eventtracker.domain.model.PropertyValue
 import dev.vmikk.eventtracker.ui.theme.TrackerTheme
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -58,8 +59,15 @@ class DaySheetActions(
     val onManageTypes: () -> Unit = {},
     val onChipClick: (String) -> Unit = {},
     val onChipLongClick: (String) -> Unit = {},
-    val onValueSubmit: (typeId: String, value: Double?) -> Unit = { _, _ -> },
-    val onDetailSave: (typeId: String, EntryState?, count: Int, value: Double?, note: String?) -> Unit =
+    val onValuesSubmit: (typeId: String, values: Map<String, PropertyValue>) -> Unit = { _, _ -> },
+    val onValuePromptDismiss: () -> Unit = {},
+    val onDetailSave: (
+        typeId: String,
+        EntryState?,
+        count: Int,
+        values: Map<String, PropertyValue>,
+        note: String?,
+    ) -> Unit =
         { _, _, _, _, _ -> },
     val onDetailDismiss: () -> Unit = {},
     val onCustomInputChange: (String) -> Unit = {},
@@ -97,7 +105,8 @@ fun DaySheet(
             },
             onChipClick = viewModel::onChipClick,
             onChipLongClick = viewModel::onChipLongClick,
-            onValueSubmit = viewModel::onValueSubmit,
+            onValuesSubmit = viewModel::onValuesSubmit,
+            onValuePromptDismiss = viewModel::onValuePromptDismiss,
             onDetailSave = viewModel::onDetailSave,
             onDetailDismiss = viewModel::onDetailDismiss,
             onCustomInputChange = viewModel::onCustomInputChange,
@@ -174,7 +183,11 @@ fun DaySheetContent(state: DaySheetUiState, actions: DaySheetActions, modifier: 
                 }
             }
             state.valuePrompt?.let { prompt ->
-                ValuePromptCard(prompt, onSubmit = { value -> actions.onValueSubmit(prompt.type.id, value) })
+                ValuePromptCard(
+                    prompt,
+                    onSubmit = { values -> actions.onValuesSubmit(prompt.type.id, values) },
+                    onSkip = actions.onValuePromptDismiss,
+                )
             }
             if (!state.isLoading) {
                 Text(stringResource(R.string.day_custom_title), style = MaterialTheme.typography.titleMedium)
@@ -204,8 +217,8 @@ fun DaySheetContent(state: DaySheetUiState, actions: DaySheetActions, modifier: 
     state.detailEditor?.let { editor ->
         EntryDetailDialog(
             editor = editor,
-            onSave = { newState, count, value, note ->
-                actions.onDetailSave(editor.type.id, newState, count, value, note)
+            onSave = { newState, count, values, note ->
+                actions.onDetailSave(editor.type.id, newState, count, values, note)
             },
             onDismiss = actions.onDetailDismiss,
         )
@@ -307,7 +320,7 @@ private fun DaySheetContentValuePromptPreview() {
     TrackerTheme(dynamicColor = false) {
         Surface {
             DaySheetContent(
-                DayPreviewData.populated.copy(valuePrompt = ValuePromptUi(DayPreviewData.run, null)),
+                DayPreviewData.populated.copy(valuePrompt = ValuePromptUi(DayPreviewData.run, emptyMap())),
                 DaySheetActions(),
             )
         }

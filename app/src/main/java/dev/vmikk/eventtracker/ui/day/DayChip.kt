@@ -50,22 +50,9 @@ import androidx.compose.ui.unit.dp
 import dev.vmikk.eventtracker.R
 import dev.vmikk.eventtracker.domain.model.EntryState
 import dev.vmikk.eventtracker.domain.model.EventType
-import dev.vmikk.eventtracker.domain.model.ValueKind
 import dev.vmikk.eventtracker.domain.model.next
 import dev.vmikk.eventtracker.ui.components.EventTypeIcon
 import dev.vmikk.eventtracker.ui.theme.TrackerTheme
-
-/** Localized text of a recorded value: `5.5 km`, `30 min`, or just the number when the type has no unit. */
-@Composable
-internal fun valueLabel(type: EventType, value: Double): String {
-    val locale = LocalConfiguration.current.locales[0]
-    val number = formatNumber(value, locale)
-    return when {
-        type.valueKind == ValueKind.DURATION -> stringResource(R.string.day_value_minutes, number)
-        !type.valueUnit.isNullOrBlank() -> stringResource(R.string.day_value_with_unit, number, type.valueUnit)
-        else -> number
-    }
-}
 
 @Composable
 internal fun stateLabel(state: EntryState?): String = stringResource(
@@ -165,7 +152,13 @@ fun DayChip(chip: DayChipUi, onClick: () -> Unit, onLongClick: () -> Unit, modif
                 modifier = Modifier.widthIn(max = 180.dp),
             )
             if (details != null) {
-                Text(text = details, style = MaterialTheme.typography.labelLarge)
+                Text(
+                    text = details,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 220.dp),
+                )
             }
             Crossfade(targetState = chip.state, label = "chipStateIcon") { state ->
                 Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
@@ -180,15 +173,12 @@ fun DayChip(chip: DayChipUi, onClick: () -> Unit, onLongClick: () -> Unit, modif
     }
 }
 
-/** Count (`×3`) and/or value (`5 km`) shown on a happened chip. */
+/** Count (`×3`) and property values (`5.5 km · morning`) shown on a happened chip. */
 @Composable
 private fun detailText(chip: DayChipUi): String? {
     if (chip.state != EntryState.HAPPENED) return null
-    val parts = buildList {
-        if (chip.count > 1) add(stringResource(R.string.day_count_format, chip.count))
-        chip.value?.let { add(valueLabel(chip.type, it)) }
-    }
-    return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+    val text = rememberSummaryText()
+    return remember(chip, text) { summarizeEntry(chip.count, chip.type.properties, chip.values, text) }
 }
 
 private fun hapticFor(next: EntryState?): HapticFeedbackType = when (next) {
@@ -240,7 +230,11 @@ private fun DayChipCountPreview() {
 private fun DayChipValuePreview() {
     TrackerTheme(dynamicColor = false) {
         Surface {
-            DayChip(DayChipUi(DayPreviewData.run, EntryState.HAPPENED, value = 5.5), onClick = {}, onLongClick = {})
+            DayChip(
+                DayChipUi(DayPreviewData.runFull, EntryState.HAPPENED, count = 2, values = DayPreviewData.runValues),
+                onClick = {},
+                onLongClick = {},
+            )
         }
     }
 }

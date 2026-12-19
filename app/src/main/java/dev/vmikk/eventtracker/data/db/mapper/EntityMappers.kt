@@ -7,31 +7,31 @@ import dev.vmikk.eventtracker.data.db.entity.EventTypeEntity
 import dev.vmikk.eventtracker.domain.model.Category
 import dev.vmikk.eventtracker.domain.model.CustomEntry
 import dev.vmikk.eventtracker.domain.model.DayEntry
+import dev.vmikk.eventtracker.domain.model.EventProperty
 import dev.vmikk.eventtracker.domain.model.EventType
+import dev.vmikk.eventtracker.domain.model.PropertyValue
 import dev.vmikk.eventtracker.domain.model.normalizeCustomText
 
-fun EventTypeEntity.toDomain() = EventType(
+fun EventTypeEntity.toDomain(properties: List<EventProperty> = emptyList()) = EventType(
     id = id,
     name = name,
     emoji = emoji,
     color = color,
     categoryId = categoryId,
-    valueKind = valueKind,
-    valueUnit = valueUnit,
     sortOrder = sortOrder,
     archived = archived,
     createdAt = createdAt,
     updatedAt = updatedAt,
+    properties = properties,
 )
 
+/** Properties are stored separately (see `event_property`). */
 fun EventType.toEntity() = EventTypeEntity(
     id = id,
     name = name,
     emoji = emoji,
     color = color,
     categoryId = categoryId,
-    valueKind = valueKind,
-    valueUnit = valueUnit,
     sortOrder = sortOrder,
     archived = archived,
     createdAt = createdAt,
@@ -42,22 +42,22 @@ fun CategoryEntity.toDomain() = Category(id = id, name = name, sortOrder = sortO
 
 fun Category.toEntity() = CategoryEntity(id = id, name = name, sortOrder = sortOrder)
 
-fun DayEntryEntity.toDomain() = DayEntry(
+fun DayEntryEntity.toDomain(values: Map<String, PropertyValue> = emptyMap()) = DayEntry(
     epochDay = epochDay,
     eventTypeId = eventTypeId,
     state = state,
     count = count,
-    value = value,
+    values = values,
     note = note,
     updatedAt = updatedAt,
 )
 
+/** Values are stored separately (see `entry_value` / `entry_choice`). */
 fun DayEntry.toEntity() = DayEntryEntity(
     epochDay = epochDay,
     eventTypeId = eventTypeId,
     state = state,
     count = count,
-    value = value,
     note = note,
     updatedAt = updatedAt,
 )

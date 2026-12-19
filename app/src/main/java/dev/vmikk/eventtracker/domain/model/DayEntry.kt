@@ -23,14 +23,14 @@ fun EntryState?.next(): EntryState? = when (this) {
  *
  * @property epochDay day as [java.time.LocalDate.toEpochDay].
  * @property count how many times it happened (e.g. "3 coffees"); at least 1.
- * @property value numeric value for [ValueKind.NUMBER] / [ValueKind.DURATION] (minutes) types.
+ * @property values recorded property values by property id (only for [EntryState.HAPPENED]; empty otherwise).
  */
 data class DayEntry(
     val epochDay: Long,
     val eventTypeId: String,
     val state: EntryState,
     val count: Int = 1,
-    val value: Double? = null,
+    val values: Map<String, PropertyValue> = emptyMap(),
     val note: String? = null,
     val updatedAt: Long,
 )

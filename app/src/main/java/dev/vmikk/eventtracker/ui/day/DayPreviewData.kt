@@ -2,9 +2,12 @@ package dev.vmikk.eventtracker.ui.day
 
 import dev.vmikk.eventtracker.domain.model.CustomEntry
 import dev.vmikk.eventtracker.domain.model.EntryState
+import dev.vmikk.eventtracker.domain.model.EventProperty
 import dev.vmikk.eventtracker.domain.model.EventType
 import dev.vmikk.eventtracker.domain.model.EventTypePalette
-import dev.vmikk.eventtracker.domain.model.ValueKind
+import dev.vmikk.eventtracker.domain.model.PropertyKind
+import dev.vmikk.eventtracker.domain.model.PropertyOption
+import dev.vmikk.eventtracker.domain.model.PropertyValue
 import java.time.LocalDate
 
 /** Sample data for previews only. */
@@ -16,31 +19,69 @@ internal object DayPreviewData {
         name: String,
         emoji: String?,
         index: Int,
-        kind: ValueKind = ValueKind.NONE,
-        unit: String? = null,
+        properties: List<EventProperty> = emptyList(),
     ) = EventType(
         id = id,
         name = name,
         emoji = emoji,
         color = EventTypePalette.colorFor(index),
         categoryId = null,
-        valueKind = kind,
-        valueUnit = unit,
         sortOrder = index,
         archived = false,
         createdAt = 0,
         updatedAt = 0,
+        properties = properties,
     )
 
     val coffee = type("coffee", "Coffee", "☕", 13)
     val workout = type("workout", "Workout", "🏋️", 9)
-    val run = type("run", "Run", null, 5, ValueKind.NUMBER, "km")
-    val reading = type("reading", "Reading", "📚", 2, ValueKind.DURATION)
+    val run = type(
+        "run",
+        "Run",
+        null,
+        5,
+        listOf(EventProperty("distance", "run", "Distance", PropertyKind.NUMBER, unit = "km", sortOrder = 0)),
+    )
+    val runFull = type(
+        "run",
+        "Run",
+        null,
+        5,
+        listOf(
+            EventProperty("distance", "run", "Distance", PropertyKind.NUMBER, unit = "km", sortOrder = 0),
+            EventProperty("time", "run", "Time", PropertyKind.DURATION, sortOrder = 1),
+            EventProperty(
+                "tod",
+                "run",
+                "Time of day",
+                PropertyKind.SINGLE_CHOICE,
+                options = listOf(
+                    PropertyOption("morning", "Morning", 0),
+                    PropertyOption("evening", "Evening", 1),
+                ),
+                sortOrder = 2,
+            ),
+            EventProperty("friends", "run", "With friends", PropertyKind.BOOLEAN, sortOrder = 3),
+        ),
+    )
+    val runValues: Map<String, PropertyValue> = mapOf(
+        "distance" to PropertyValue.Number(5.5),
+        "time" to PropertyValue.Duration(90),
+        "tod" to PropertyValue.Choice(setOf("morning")),
+        "friends" to PropertyValue.Bool(false),
+    )
+    val reading = type(
+        "reading",
+        "Reading",
+        "📚",
+        2,
+        listOf(EventProperty("time", "reading", "Time", PropertyKind.DURATION, sortOrder = 0)),
+    )
 
     val chips = listOf(
         DayChipUi(coffee, EntryState.HAPPENED, count = 3),
         DayChipUi(workout, EntryState.NOT_HAPPENED),
-        DayChipUi(run, EntryState.HAPPENED, value = 5.5),
+        DayChipUi(runFull, EntryState.HAPPENED, values = runValues),
         DayChipUi(reading, null),
     )
 
