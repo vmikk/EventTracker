@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sections -->
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_section_calendar">Calendar</string>
+    <string name="settings_section_tracking">Tracking</string>
+    <string name="settings_section_reminders">Reminders</string>
+    <string name="settings_section_security">Security</string>
+    <string name="settings_section_data">Your data</string>
+    <string name="settings_section_about">About</string>
+
+    <!-- Appearance -->
+    <string name="settings_theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="settings_dynamic_color">Dynamic color</string>
+    <string name="settings_dynamic_color_summary">Use colors from your wallpaper</string>
+
+    <!-- Calendar -->
+    <string name="settings_week_start">Week starts on</string>
+    <string name="settings_week_start_device_default">Device default (%1$s)</string>
+    <string name="settings_markers">Markers per day</string>
+    <string name="settings_markers_summary">%1$d</string>
+    <string name="settings_markers_slider_description">Markers per day</string>
+
+    <!-- Tracking -->
+    <string name="settings_manage_event_types">Manage event types</string>
+    <string name="settings_tile">Quick Settings tile</string>
+    <string name="settings_tile_not_set">Not set</string>
+    <string name="settings_tile_summary">%1$s %2$s</string>
+    <string name="settings_tile_summary_no_emoji">%1$s</string>
+    <string name="settings_tile_dialog_title">Quick Settings tile</string>
+    <string name="settings_tile_none">None</string>
+    <string name="settings_tile_no_types">No event types yet</string>
+    <string name="settings_tile_add_title">Add the tile?</string>
+    <string name="settings_tile_add_text">Put the tile in your Quick Settings panel to log this event with one tap.</string>
+    <string name="settings_tile_add">Add tile to Quick Settings</string>
+    <string name="settings_tile_not_now">Not now</string>
+    <string name="settings_tile_added">Tile added to Quick Settings</string>
+    <string name="settings_tile_already_added">The tile is already in Quick Settings</string>
+    <string name="settings_tile_not_added">The tile was not added</string>
+
+    <!-- Reminders -->
+    <string name="settings_reminder">Daily reminder</string>
+    <string name="settings_reminder_off_summary">Get a notification to log your day</string>
+    <string name="settings_reminder_time">Reminder time</string>
+    <string name="settings_reminder_time_summary">Every day at %1$s</string>
+    <string name="settings_reminder_time_dialog_title">Reminder time</string>
+    <string name="settings_reminder_permission_title">Notifications are turned off</string>
+    <string name="settings_reminder_permission_text">Allow notifications for this app to get the daily reminder.</string>
+    <string name="settings_reminder_open_settings">Open notification settings</string>
+
+    <!-- Security -->
+    <string name="settings_app_lock">App lock</string>
+    <string name="settings_app_lock_summary">Ask for fingerprint, face or screen lock when opening the app</string>
+    <string name="settings_app_lock_unavailable">Set up a screen lock on this device first</string>
+
+    <!-- Your data -->
+    <string name="settings_backup">Backup &amp; restore</string>
+    <string name="settings_backup_summary">Google Drive or a folder, restore, import</string>
+    <string name="settings_export">Export</string>
+    <string name="settings_export_summary">JSON, CSV or TSV for spreadsheets and analysis</string>
+
+    <!-- About -->
+    <string name="settings_version">Version</string>
+
+    <!-- Shared dialog actions -->
+    <string name="settings_action_ok">OK</string>
+    <string name="settings_action_cancel">Cancel</string>
+</resources>

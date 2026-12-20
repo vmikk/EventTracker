@@ -13,6 +13,7 @@ import androidx.work.workDataOf
 import dev.vmikk.eventtracker.data.quicklog.DefaultQuickLogger
 import dev.vmikk.eventtracker.domain.model.AppSettings
 import dev.vmikk.eventtracker.domain.model.EntryState
+import dev.vmikk.eventtracker.domain.reminder.ReminderScheduler
 import dev.vmikk.eventtracker.testing.FakeCustomEntryRepository
 import dev.vmikk.eventtracker.testing.FakeDayEntryRepository
 import dev.vmikk.eventtracker.testing.FakeEventTypeRepository
@@ -43,6 +44,15 @@ class ReminderWorkerTest {
     private val settings = FakeSettingsRepository(AppSettings(reminderTime = LocalTime.of(21, 0)))
     private val scheduler = FakeReminderScheduler()
 
+    /** Notifications already posted when the worker rescheduled (REPLACE cancels the running worker on a device). */
+    private var postedWhenRescheduled = -1
+    private val orderCheckingScheduler = object : ReminderScheduler {
+        override fun apply(time: LocalTime?) {
+            postedWhenRescheduled = shadowOf(manager).allNotifications.size
+            scheduler.apply(time)
+        }
+    }
+
     @Before
     fun setUp() {
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
@@ -54,8 +64,14 @@ class ReminderWorkerTest {
                 appContext: Context,
                 workerClassName: String,
                 workerParameters: WorkerParameters,
-            ): ListenableWorker =
-                ReminderWorker(appContext, workerParameters, settings, scheduler, quickLogger, ReminderNotifier(app))
+            ): ListenableWorker = ReminderWorker(
+                appContext,
+                workerParameters,
+                settings,
+                orderCheckingScheduler,
+                quickLogger,
+                ReminderNotifier(app),
+            )
         }
         val builder = TestListenableWorkerBuilder<ReminderWorker>(app).setWorkerFactory(factory)
         scheduledDay?.let { builder.setInputData(workDataOf(ReminderWorker.KEY_EPOCH_DAY to it.toEpochDay())) }
@@ -67,7 +83,7 @@ class ReminderWorkerTest {
         shadowOf(manager).allNotifications.single().actions.orEmpty().map { it.title.toString() }
 
     @Test
-    fun `reschedules first and posts the first quick types`() {
+    fun `posts the first quick types, then reschedules`() {
         store.addType("A", emoji = "🏃")
         store.addType("B")
         store.addType("C")
@@ -77,6 +93,7 @@ class ReminderWorkerTest {
 
         assertEquals(listOf<LocalTime?>(LocalTime.of(21, 0)), scheduler.applied)
         assertEquals(listOf("✓ 🏃 A", "✓ B", "✓ C"), actionTitles())
+        assertEquals("rescheduling must come after the notification", 1, postedWhenRescheduled)
     }
 
     @Test

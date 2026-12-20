@@ -14,11 +14,12 @@ import dev.vmikk.eventtracker.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.first
 
 /**
- * Daily reminder (T5.2): 1. schedule the next day's reminder (`ReminderScheduler.apply(current setting)` — reads the
- * setting; does nothing more if reminders were turned off meanwhile); 2. if the run is for another day than today
- * ([KEY_EPOCH_DAY], delayed past midnight) or `QuickLogger.hasAnyEntry(today)` → done;
- * 3. else post the "Log your day" notification with up to `REMINDER_ACTION_COUNT` action buttons (first quick types
- * not yet HAPPENED today). Always `Result.success()`.
+ * Daily reminder (T5.2): 1. if the run is for another day than today ([KEY_EPOCH_DAY], delayed past midnight) or
+ * `QuickLogger.hasAnyEntry(today)` → no notification; else post the "Log your day" notification with up to
+ * `REMINDER_ACTION_COUNT` action buttons (first quick types not yet HAPPENED today). 2. ALWAYS LAST: schedule the next
+ * reminder (`ReminderScheduler.apply(current setting)`). Rescheduling enqueues unique work with REPLACE, which cancels
+ * this running worker — done first, it stopped the worker before the notification was posted. Always
+ * `Result.success()`.
  */
 @HiltWorker
 class ReminderWorker @AssistedInject constructor(
@@ -31,17 +32,22 @@ class ReminderWorker @AssistedInject constructor(
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val time = settings.settings.first().reminderTime
-        scheduler.apply(time)
-        if (time == null) return Result.success()
+        try {
+            if (time != null) remindIfNothingLogged()
+        } finally {
+            scheduler.apply(time)
+        }
+        return Result.success()
+    }
+
+    private suspend fun remindIfNothingLogged() {
         val today = quickLogger.today()
-        // Ran late (device asleep past midnight): yesterday's reminder is stale, the next one is already scheduled.
+        // Ran late (device asleep past midnight): yesterday's reminder is stale, the next one gets scheduled anyway.
         val scheduledDay = inputData.getLong(KEY_EPOCH_DAY, today.toEpochDay())
-        if (scheduledDay != today.toEpochDay()) return Result.success()
-        if (quickLogger.hasAnyEntry(today)) return Result.success()
+        if (scheduledDay != today.toEpochDay() || quickLogger.hasAnyEntry(today)) return
         val types = quickLogger.observeQuickTypes(today, REMINDER_ACTION_COUNT).first()
             .filter { it.state != EntryState.HAPPENED }
         notifier.show(today.toEpochDay(), types)
-        return Result.success()
     }
 
     companion object {
