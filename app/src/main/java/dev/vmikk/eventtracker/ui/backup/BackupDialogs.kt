@@ -74,6 +74,23 @@ fun BackupDialogs(state: BackupUiState, actions: BackupActions) {
 
         null -> Unit
     }
+    if (state.confirmDisconnect) {
+        AlertDialog(
+            onDismissRequest = actions.onDismissDisconnect,
+            title = { Text(stringResource(R.string.backup_drive_disconnect_title)) },
+            text = { Text(stringResource(R.string.backup_drive_disconnect_message)) },
+            confirmButton = {
+                TextButton(onClick = actions.onConfirmDisconnect) {
+                    Text(stringResource(R.string.backup_drive_disconnect))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = actions.onDismissDisconnect) {
+                    Text(stringResource(R.string.backup_action_cancel))
+                }
+            },
+        )
+    }
     when (val step = state.restoreStep) {
         is RestoreStep.AskPassphrase -> AskPassphraseDialog(
             wrong = step.wrong,

@@ -1,7 +1,11 @@
 package dev.vmikk.eventtracker.ui.backup
 
+import android.Manifest
+import android.app.Activity
+import android.content.pm.PackageManager
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,9 +16,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Lock
@@ -45,13 +51,17 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.vmikk.eventtracker.R
 import dev.vmikk.eventtracker.domain.backup.BACKUP_FILE_MIME
 import dev.vmikk.eventtracker.domain.backup.BackupFile
 import dev.vmikk.eventtracker.domain.backup.BackupPreview
+import dev.vmikk.eventtracker.domain.backup.BackupTarget
+import dev.vmikk.eventtracker.domain.backup.DestinationProblem
 import dev.vmikk.eventtracker.domain.backup.RestoreMode
+import dev.vmikk.eventtracker.domain.model.BackupFrequency
 import dev.vmikk.eventtracker.ui.theme.TrackerTheme
 import java.time.Instant
 import java.time.LocalDate
@@ -70,16 +80,24 @@ class BackupActions(
     val onEncryptionDialogDismiss: () -> Unit,
     val onSetPassphrase: (CharArray) -> Unit,
     val onConfirmDisableEncryption: () -> Unit,
-    val onRestoreFile: (String) -> Unit,
+    val onRestoreFile: (BackupSource, String) -> Unit,
     val onRestoreFromFile: () -> Unit,
     val onRestorePassphrase: (CharArray) -> Unit,
     val onRestoreModeChange: (RestoreMode) -> Unit,
     val onRestoreConfirm: () -> Unit,
     val onRestoreCancel: () -> Unit,
     val onMessageShown: () -> Unit,
+    val onConnectDrive: () -> Unit,
+    val onDisconnectDrive: () -> Unit,
+    val onDismissDisconnect: () -> Unit,
+    val onConfirmDisconnect: () -> Unit,
+    val onAutoBackupChange: (Boolean) -> Unit,
+    val onBackupFrequencyChange: (BackupFrequency) -> Unit,
 ) {
     companion object {
-        val None = BackupActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+        val None = BackupActions(
+            {}, {}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+        )
     }
 }
 
@@ -94,6 +112,17 @@ fun BackupScreen(onBack: () -> Unit, modifier: Modifier = Modifier, viewModel: B
     }
     val openLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { viewModel.onRestoreUri(it.toString()) }
+    }
+    val consentLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
+        viewModel.onConsentResult(if (it.resultCode == Activity.RESULT_OK) it.data else null)
+    }
+    val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    val context = LocalContext.current
+    LaunchedEffect(state.consentRequest) {
+        state.consentRequest?.let { request ->
+            consentLauncher.launch(IntentSenderRequest.Builder(request.intentSender).build())
+            viewModel.onConsentLaunched()
+        }
     }
     val actions = BackupActions(
         onBack = onBack,
@@ -112,6 +141,22 @@ fun BackupScreen(onBack: () -> Unit, modifier: Modifier = Modifier, viewModel: B
         onRestoreConfirm = viewModel::onRestoreConfirm,
         onRestoreCancel = viewModel::onRestoreCancel,
         onMessageShown = viewModel::onMessageShown,
+        onConnectDrive = viewModel::onConnectDrive,
+        onDisconnectDrive = viewModel::onDisconnectDrive,
+        onDismissDisconnect = viewModel::onDismissDisconnect,
+        onConfirmDisconnect = viewModel::onConfirmDisconnect,
+        onAutoBackupChange = { enabled ->
+            viewModel.onAutoBackupChange(enabled)
+            // The switch turns on regardless of the answer; without the permission only the "action needed"
+            // notification is lost.
+            if (enabled &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        },
+        onBackupFrequencyChange = viewModel::onBackupFrequencyChange,
     )
     BackupContent(state = state, actions = actions, modifier = modifier)
 }
@@ -149,6 +194,9 @@ fun BackupContent(state: BackupUiState, actions: BackupActions, modifier: Modifi
                 if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
             LazyColumn(Modifier.fillMaxSize()) {
+                actionNeededItem(state, actions)
+                driveSection(state, actions)
+                autoBackupSection(state, actions)
                 folderSection(state, actions)
                 encryptionSection(state, actions)
                 restoreSection(state, actions)
@@ -158,7 +206,7 @@ fun BackupContent(state: BackupUiState, actions: BackupActions, modifier: Modifi
     BackupDialogs(state, actions)
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.folderSection(state: BackupUiState, actions: BackupActions) {
+private fun LazyListScope.folderSection(state: BackupUiState, actions: BackupActions) {
     item { SectionHeader(stringResource(R.string.backup_section_folder)) }
     item {
         ListItem(
@@ -208,10 +256,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.folderSection(state: 
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.encryptionSection(
-    state: BackupUiState,
-    actions: BackupActions,
-) {
+private fun LazyListScope.encryptionSection(state: BackupUiState, actions: BackupActions) {
     item { SectionHeader(stringResource(R.string.backup_section_encryption)) }
     item {
         ListItem(
@@ -244,45 +289,61 @@ private fun androidx.compose.foundation.lazy.LazyListScope.encryptionSection(
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.restoreSection(
-    state: BackupUiState,
-    actions: BackupActions,
-) {
+private fun LazyListScope.restoreSection(state: BackupUiState, actions: BackupActions) {
     item { SectionHeader(stringResource(R.string.backup_section_restore)) }
-    if (state.hasFolder) {
+    if (state.drive.connected) {
         when {
-            state.backupsError -> item {
+            state.drive.backupsLoading -> item(key = "drive-loading") {
+                Text(
+                    stringResource(R.string.backup_drive_loading),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+
+            state.drive.backupsError == DestinationProblem.AUTH_REQUIRED -> item(key = "drive-auth") {
+                ListItem(
+                    trailingContent = {
+                        TextButton(onClick = actions.onConnectDrive) {
+                            Text(stringResource(R.string.backup_drive_reconnect))
+                        }
+                    },
+                ) { Text(stringResource(R.string.backup_drive_list_error)) }
+            }
+
+            state.drive.backupsError != null -> item(key = "drive-error") {
+                Text(
+                    stringResource(R.string.backup_drive_list_error),
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+
+            else -> restoreItems(state.drive.backups, state, actions)
+        }
+    }
+    if (state.hasFolder) {
+        if (state.backupsError) {
+            item(key = "folder-error") {
                 Text(
                     stringResource(R.string.backup_restore_folder_error),
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
-
-            state.backups.isEmpty() -> item {
-                Text(
-                    stringResource(R.string.backup_restore_empty),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
-            }
-
-            else -> items(state.backups, key = { it.file.id }) { item ->
-                val context = LocalContext.current
-                ListItem(
-                    onClick = { actions.onRestoreFile(item.file.id) },
-                    enabled = !state.busy,
-                    supportingContent = item.file.sizeBytes?.let { size ->
-                        { Text(Formatter.formatShortFileSize(context, size)) }
-                    },
-                    leadingContent = { Icon(Icons.Outlined.Restore, contentDescription = null) },
-                ) {
-                    Text(
-                        item.at?.let { formatDateTime(it, state.zone) }
-                            ?: stringResource(R.string.backup_restore_unknown_date),
-                    )
-                }
-            }
+        } else {
+            restoreItems(state.backups, state, actions)
+        }
+    }
+    val noItems = state.drive.backups.isEmpty() && state.backups.isEmpty()
+    val settled = !state.drive.backupsLoading && state.drive.backupsError == null && !state.backupsError
+    if ((state.hasFolder || state.drive.connected) && noItems && settled) {
+        item(key = "restore-empty") {
+            Text(
+                stringResource(R.string.backup_restore_empty),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
         }
     }
     item {
@@ -297,8 +358,39 @@ private fun androidx.compose.foundation.lazy.LazyListScope.restoreSection(
     }
 }
 
+private fun LazyListScope.restoreItems(items: List<BackupItem>, state: BackupUiState, actions: BackupActions) {
+    items(items, key = { "${it.source}:${it.file.id}" }) { item ->
+        val context = LocalContext.current
+        val details = listOfNotNull(
+            item.file.sizeBytes?.let { Formatter.formatShortFileSize(context, it) },
+            item.file.deviceName,
+        )
+        val source = stringResource(
+            if (item.source == BackupSource.DRIVE) R.string.backup_source_drive else R.string.backup_source_folder,
+        )
+        val separator = stringResource(R.string.backup_list_separator)
+        ListItem(
+            onClick = { actions.onRestoreFile(item.source, item.file.id) },
+            enabled = !state.busy,
+            supportingContent = { Text((listOf(source) + details).joinToString(separator)) },
+            leadingContent = {
+                Icon(
+                    if (item.source == BackupSource.DRIVE) Icons.Outlined.Cloud else Icons.Outlined.Restore,
+                    contentDescription = null,
+                )
+            },
+        ) {
+            Text(
+                item.at?.let {
+                    formatDateTime(it, state.zone)
+                } ?: stringResource(R.string.backup_restore_unknown_date),
+            )
+        }
+    }
+}
+
 @Composable
-private fun SectionHeader(title: String) {
+internal fun SectionHeader(title: String) {
     Text(
         text = title,
         style = MaterialTheme.typography.titleSmall,
@@ -319,9 +411,25 @@ private fun backupMessageText(message: BackupMessage): String = when (message) {
 
     BackupMessage.Failed -> stringResource(R.string.backup_message_failed)
 
-    // Placeholder until T4.4 adds proper texts.
-    is BackupMessage.DriveConnected, BackupMessage.DriveDisconnected, is BackupMessage.BackupRun ->
-        stringResource(R.string.backup_message_saved)
+    is BackupMessage.DriveConnected -> stringResource(R.string.backup_message_drive_connected, message.account)
+
+    BackupMessage.DriveDisconnected -> stringResource(R.string.backup_message_drive_disconnected)
+
+    is BackupMessage.BackupRun -> {
+        val written = message.written.map { stringResource(targetName(it)) }
+        val failed = message.failed.map { stringResource(targetName(it)) }
+        when {
+            written.isEmpty() -> stringResource(R.string.backup_message_failed)
+
+            failed.isEmpty() -> stringResource(R.string.backup_message_saved)
+
+            else -> stringResource(
+                R.string.backup_message_run_partial,
+                written.joinToString(),
+                failed.joinToString(),
+            )
+        }
+    }
 
     is BackupMessage.Restored -> {
         val s = message.summary
@@ -343,15 +451,20 @@ private fun backupMessageText(message: BackupMessage): String = when (message) {
     }
 }
 
+private fun targetName(target: BackupTarget): Int = when (target) {
+    BackupTarget.DRIVE -> R.string.backup_target_drive
+    BackupTarget.FOLDER -> R.string.backup_target_folder
+}
+
 internal fun formatDateTime(at: Instant, zone: ZoneId): String =
     DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withZone(zone).format(at)
 
 internal fun formatDate(date: LocalDate): String = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(date)
 
-private val previewZone = ZoneId.of("UTC")
-private val previewTime = Instant.parse("2026-12-19T21:00:00Z")
+internal val previewZone = ZoneId.of("UTC")
+internal val previewTime = Instant.parse("2026-12-19T21:00:00Z")
 
-private fun previewState(folder: Boolean = true, encrypted: Boolean = false, busy: Boolean = false) = BackupUiState(
+internal fun previewState(folder: Boolean = true, encrypted: Boolean = false, busy: Boolean = false) = BackupUiState(
     isLoading = false,
     folderUri = if (folder) "content://tree" else null,
     folderName = if (folder) "EventTracker backups" else null,

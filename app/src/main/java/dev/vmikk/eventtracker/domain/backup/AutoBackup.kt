@@ -77,12 +77,13 @@ data class BackupRunResult(
 /**
  * The one backup pipeline (used by the Backup screen, the safety backup before REPLACE and the worker):
  *
+ * 0. Targets: DRIVE if `settings.driveAccount != null`, FOLDER if `settings.backupFolderUri != null`. None → return
+ *    at once (`noTargets`): no passphrase read, no backup built, settings untouched.
  * 1. Passphrase: if `PassphraseStore.hasPassphrase` but `get()` returns null → result with
  *    `issue = PASSPHRASE_UNAVAILABLE`, nothing written. Otherwise build ONE backup (`BackupService.createBackup`),
  *    wipe the passphrase.
- * 2. For each configured target (DRIVE if `settings.driveAccount != null`, FOLDER if `settings.backupFolderUri != null`),
- *    independently: write `backupFileName(now)`; then list + delete what [selectBackupsToDelete] picks (retention
- *    failures are ignored: the backup itself succeeded). Map [DestinationException] problems: AUTH_REQUIRED →
+ * 2. For each target, independently: write `backupFileName(now)`; then list + delete what [selectBackupsToDelete]
+ *    picks (retention failures are ignored: the backup itself succeeded). Map [DestinationException] problems: AUTH_REQUIRED →
  *    DRIVE_AUTH_REQUIRED, NOT_CONFIGURED → DRIVE_NOT_CONFIGURED, NO_SPACE → DRIVE_NO_SPACE, ACCESS_LOST →
  *    FOLDER_UNAVAILABLE (ActionNeeded); TRANSIENT/FAILED → Failed. Any other exception (not cancellation) → Failed(FAILED).
  * 3. Settings: DRIVE written → `lastDriveBackupAt = now`; FOLDER written → `lastBackupSuccessAt = now`.

@@ -5,16 +5,27 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.vmikk.eventtracker.domain.backup.BackupDestination
 import dev.vmikk.eventtracker.domain.backup.BackupException
+import dev.vmikk.eventtracker.domain.backup.BackupIssue
 import dev.vmikk.eventtracker.domain.backup.BackupProblem
+import dev.vmikk.eventtracker.domain.backup.BackupRunResult
+import dev.vmikk.eventtracker.domain.backup.BackupRunner
 import dev.vmikk.eventtracker.domain.backup.BackupService
+import dev.vmikk.eventtracker.domain.backup.BackupTrigger
+import dev.vmikk.eventtracker.domain.backup.ConsentRequest
+import dev.vmikk.eventtracker.domain.backup.DestinationException
+import dev.vmikk.eventtracker.domain.backup.DestinationProblem
 import dev.vmikk.eventtracker.domain.backup.DocumentStore
+import dev.vmikk.eventtracker.domain.backup.DriveConnectResult
+import dev.vmikk.eventtracker.domain.backup.DriveConnector
 import dev.vmikk.eventtracker.domain.backup.FolderDestinationFactory
 import dev.vmikk.eventtracker.domain.backup.MIN_PASSPHRASE_LENGTH
 import dev.vmikk.eventtracker.domain.backup.OpenedBackup
 import dev.vmikk.eventtracker.domain.backup.PassphraseStore
 import dev.vmikk.eventtracker.domain.backup.RestoreMode
+import dev.vmikk.eventtracker.domain.backup.TargetOutcome
 import dev.vmikk.eventtracker.domain.backup.backupFileName
 import dev.vmikk.eventtracker.domain.backup.madeAt
+import dev.vmikk.eventtracker.domain.model.BackupFrequency
 import dev.vmikk.eventtracker.domain.repository.SettingsRepository
 import java.time.Clock
 import java.time.Instant
@@ -40,8 +51,8 @@ import kotlinx.coroutines.launch
  *
  * Restore flow: read bytes → `open` with the stored passphrase (if any) → [RestoreStep.AskPassphrase] when the backup
  * is encrypted and no passphrase worked (`wrong` = a passphrase was already tried, stored or typed) →
- * [RestoreStep.Preview] → confirm. REPLACE first writes a safety backup of the current data to the folder (if one is
- * set) and aborts with [RestoreStep.SafetyBackupFailed] if that fails.
+ * [RestoreStep.Preview] → confirm. REPLACE first runs a safety backup (`BEFORE_RESTORE`, to every configured target; none
+ * configured = skipped) and aborts with [RestoreStep.SafetyBackupFailed] if that fails.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -51,6 +62,8 @@ class BackupViewModel @Inject constructor(
     private val documentStore: DocumentStore,
     private val folderDestinationFactory: FolderDestinationFactory,
     private val settingsRepository: SettingsRepository,
+    private val driveConnector: DriveConnector,
+    private val backupRunner: BackupRunner,
     private val clock: Clock,
 ) : ViewModel() {
     private data class Local(
@@ -61,6 +74,13 @@ class BackupViewModel @Inject constructor(
         val encryptionDialog: EncryptionDialog? = null,
         val restoreStep: RestoreStep? = null,
         val message: BackupMessage? = null,
+        val connecting: Boolean = false,
+        val connectError: DestinationProblem? = null,
+        val consentRequest: ConsentRequest? = null,
+        val confirmDisconnect: Boolean = false,
+        val driveBackups: List<BackupItem> = emptyList(),
+        val driveLoading: Boolean = false,
+        val driveError: DestinationProblem? = null,
     )
 
     private val local = MutableStateFlow(Local())
@@ -85,6 +105,23 @@ class BackupViewModel @Inject constructor(
             encryptionDialog = local.encryptionDialog,
             restoreStep = local.restoreStep,
             message = local.message,
+            drive = DriveState(
+                account = settings.driveAccount,
+                connecting = local.connecting,
+                connectError = local.connectError,
+                lastBackupAt = settings.lastDriveBackupAt?.let(Instant::ofEpochMilli),
+                backups = if (settings.driveAccount != null) local.driveBackups else emptyList(),
+                backupsLoading = local.driveLoading,
+                backupsError = local.driveError,
+            ),
+            autoBackup = AutoBackupState(
+                enabled = settings.backupEnabled,
+                frequency = settings.backupFrequency,
+                available = settings.driveAccount != null || settings.backupFolderUri != null,
+                issue = settings.backupIssue,
+            ),
+            consentRequest = local.consentRequest,
+            confirmDisconnect = local.confirmDisconnect,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), BackupUiState())
 
@@ -97,6 +134,12 @@ class BackupViewModel @Inject constructor(
                     local.update { it.copy(folderName = name) }
                     reloadBackups()
                 }
+            }
+        }
+        viewModelScope.launch {
+            settingsRepository.settings.map { it.driveAccount }.distinctUntilChanged().collectLatest { account ->
+                local.update { it.copy(driveBackups = emptyList(), driveError = null, driveLoading = false) }
+                if (account != null) reloadDriveBackups()
             }
         }
     }
@@ -121,16 +164,95 @@ class BackupViewModel @Inject constructor(
         }
     }
 
+    /** Runs the shared backup pipeline for every configured target (folder and/or Drive). */
     fun onBackUpNow() = launchBusy {
-        val folder = settingsRepository.settings.first().backupFolderUri ?: return@launchBusy
-        val result = attempt {
-            val bytes = createBackupBytes()
-            val now = Instant.now(clock)
-            folderDestinationFactory.forFolder(folder).write(backupFileName(now, clock.zone), bytes)
-            settingsRepository.setLastBackupSuccessAt(now.toEpochMilli())
+        val result = attempt { backupRunner.run(BackupTrigger.MANUAL) }.getOrNull()
+        showMessage(result?.let(::runMessage) ?: BackupMessage.Failed)
+        reloadAllBackups()
+    }
+
+    private fun runMessage(result: BackupRunResult): BackupMessage {
+        if (result.issue != null || result.outcomes.isEmpty()) return BackupMessage.Failed
+        val written = result.outcomes.filterValues { it is TargetOutcome.Written }.keys
+        return BackupMessage.BackupRun(written, result.outcomes.keys - written)
+    }
+
+    // ---- Google Drive ----
+
+    fun onConnectDrive() {
+        if (local.value.connecting) return
+        local.update { it.copy(connecting = true, connectError = null) }
+        viewModelScope.launch {
+            val result = attempt { driveConnector.connect() }.getOrElse {
+                DriveConnectResult.Failed(DestinationProblem.FAILED)
+            }
+            handleConnect(result, fromConsent = false)
         }
-        showMessage(if (result.isSuccess) BackupMessage.BackupSaved else BackupMessage.Failed)
-        reloadBackups()
+    }
+
+    /** The screen has started the consent UI; the request is one-shot. Connecting stays on until the result. */
+    fun onConsentLaunched() = local.update { it.copy(consentRequest = null) }
+
+    /** Result of the consent UI: the result `Intent`, or null when it was cancelled / returned nothing. */
+    fun onConsentResult(data: Any?) {
+        viewModelScope.launch {
+            val result = attempt { driveConnector.finishConnect(data) }.getOrElse {
+                DriveConnectResult.Failed(DestinationProblem.FAILED)
+            }
+            handleConnect(result, fromConsent = true)
+        }
+    }
+
+    private suspend fun handleConnect(result: DriveConnectResult, fromConsent: Boolean) {
+        when (result) {
+            is DriveConnectResult.Connected -> {
+                // Connecting Drive is the user's way to say "back up automatically".
+                if (!settingsRepository.settings.first().backupEnabled) {
+                    attempt { settingsRepository.setBackupEnabled(true) }
+                }
+                showMessage(BackupMessage.DriveConnected(result.account))
+            }
+
+            is DriveConnectResult.NeedsConsent -> if (fromConsent) {
+                local.update { it.copy(connectError = DestinationProblem.FAILED) }
+            } else {
+                local.update { it.copy(consentRequest = result.request) }
+                return // still connecting: the screen launches the consent UI
+            }
+
+            DriveConnectResult.Cancelled -> Unit
+
+            is DriveConnectResult.Failed -> local.update { it.copy(connectError = result.problem) }
+        }
+        local.update { it.copy(connecting = false) }
+    }
+
+    fun onDisconnectDrive() = local.update { it.copy(confirmDisconnect = true) }
+
+    fun onDismissDisconnect() = local.update { it.copy(confirmDisconnect = false) }
+
+    fun onConfirmDisconnect() {
+        local.update { it.copy(confirmDisconnect = false) }
+        viewModelScope.launch {
+            val result = attempt {
+                driveConnector.disconnect()
+                val issue = settingsRepository.settings.first().backupIssue
+                if (issue != null && issue.isDriveIssue()) settingsRepository.setBackupIssue(null)
+            }
+            showMessage(if (result.isSuccess) BackupMessage.DriveDisconnected else BackupMessage.Failed)
+        }
+    }
+
+    private fun BackupIssue.isDriveIssue() = this in DRIVE_ISSUES
+
+    // ---- automatic backup ----
+
+    fun onAutoBackupChange(enabled: Boolean) {
+        viewModelScope.launch { attempt { settingsRepository.setBackupEnabled(enabled) } }
+    }
+
+    fun onBackupFrequencyChange(frequency: BackupFrequency) {
+        viewModelScope.launch { attempt { settingsRepository.setBackupFrequency(frequency) } }
     }
 
     /** Writes a backup to a document picked with "save as". */
@@ -183,11 +305,20 @@ class BackupViewModel @Inject constructor(
 
     // ---- restore ----
 
-    /** Starts a restore from a backup listed in the folder ([fileId] = `BackupFile.id`). */
-    fun onRestoreFile(fileId: String) = launchBusy {
-        val file = local.value.backups.firstOrNull { it.file.id == fileId }?.file ?: return@launchBusy
-        val folder = settingsRepository.settings.first().backupFolderUri ?: return@launchBusy
-        startRestore { folderDestinationFactory.forFolder(folder).read(file) }
+    /** Starts a restore from a listed backup ([fileId] = `BackupFile.id` within [source]). */
+    fun onRestoreFile(source: BackupSource, fileId: String) = launchBusy {
+        val state = local.value
+        val items = if (source == BackupSource.DRIVE) state.driveBackups else state.backups
+        val file = items.firstOrNull { it.file.id == fileId }?.file ?: return@launchBusy
+        val destination = when (source) {
+            BackupSource.DRIVE -> driveConnector.destination()
+
+            BackupSource.FOLDER -> {
+                val folder = settingsRepository.settings.first().backupFolderUri ?: return@launchBusy
+                folderDestinationFactory.forFolder(folder)
+            }
+        }
+        startRestore { destination.read(file) }
     }
 
     /** Starts a restore from a picked document (also for importing plain JSON exports). */
@@ -213,18 +344,11 @@ class BackupViewModel @Inject constructor(
         val step = local.value.restoreStep as? RestoreStep.Preview ?: return@launchBusy
         val opened = openedBackup ?: return@launchBusy
         if (step.mode == RestoreMode.REPLACE) {
-            val folder = settingsRepository.settings.first().backupFolderUri
-            if (folder != null) {
-                val safety = attempt {
-                    val bytes = createBackupBytes()
-                    folderDestinationFactory.forFolder(
-                        folder,
-                    ).write(backupFileName(Instant.now(clock), clock.zone), bytes)
-                }
-                if (safety.isFailure) {
-                    dropRestore(RestoreStep.SafetyBackupFailed)
-                    return@launchBusy
-                }
+            val safety = attempt { backupRunner.run(BackupTrigger.BEFORE_RESTORE) }.getOrNull()
+            if (safety == null || !(safety.noTargets || safety.anyWritten)) {
+                dropRestore(RestoreStep.SafetyBackupFailed)
+                reloadAllBackups()
+                return@launchBusy
             }
         }
         val result = attempt { backupService.restore(opened, step.mode) }
@@ -242,7 +366,7 @@ class BackupViewModel @Inject constructor(
                 showMessage(BackupMessage.Failed)
             }
         }
-        reloadBackups()
+        reloadAllBackups()
     }
 
     /** Cancels the restore flow anywhere and drops the bytes. */
@@ -307,19 +431,41 @@ class BackupViewModel @Inject constructor(
         }
     }
 
+    private suspend fun reloadAllBackups() {
+        reloadBackups()
+        if (settingsRepository.settings.first().driveAccount != null) reloadDriveBackups()
+    }
+
     private suspend fun reloadBackups() {
         val folder = settingsRepository.settings.first().backupFolderUri
         if (folder == null) {
             local.update { it.copy(backups = emptyList(), backupsError = false) }
             return
         }
-        val items = attempt { listBackups(folderDestinationFactory.forFolder(folder)) }.getOrNull()
+        val items = attempt { listBackups(folderDestinationFactory.forFolder(folder), BackupSource.FOLDER) }.getOrNull()
         local.update { it.copy(backups = items.orEmpty(), backupsError = items == null) }
     }
 
-    private suspend fun listBackups(destination: BackupDestination): List<BackupItem> {
+    private suspend fun reloadDriveBackups() {
+        local.update { it.copy(driveLoading = true, driveError = null) }
+        val result = attempt { listBackups(driveConnector.destination(), BackupSource.DRIVE) }
+        val failure = result.exceptionOrNull()
+        local.update {
+            it.copy(
+                driveLoading = false,
+                driveBackups = result.getOrDefault(emptyList()),
+                driveError = when (failure) {
+                    null -> null
+                    is DestinationException -> failure.problem
+                    else -> DestinationProblem.FAILED
+                },
+            )
+        }
+    }
+
+    private suspend fun listBackups(destination: BackupDestination, source: BackupSource): List<BackupItem> {
         val zone = clock.zone
-        return destination.list().map { BackupItem(it, it.madeAt(zone)) }
+        return destination.list().map { BackupItem(it, it.madeAt(zone), source) }
     }
 
     private fun showMessage(message: BackupMessage) = local.update { it.copy(message = message) }
@@ -346,6 +492,11 @@ class BackupViewModel @Inject constructor(
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
+        val DRIVE_ISSUES = setOf(
+            BackupIssue.DRIVE_AUTH_REQUIRED,
+            BackupIssue.DRIVE_NOT_CONFIGURED,
+            BackupIssue.DRIVE_NO_SPACE,
+        )
         const val WIPE = '\u0000'
     }
 }

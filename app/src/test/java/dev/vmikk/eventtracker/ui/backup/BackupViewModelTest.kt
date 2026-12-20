@@ -1,15 +1,28 @@
 package dev.vmikk.eventtracker.ui.backup
 
 import dev.vmikk.eventtracker.domain.backup.BackupException
+import dev.vmikk.eventtracker.domain.backup.BackupFile
+import dev.vmikk.eventtracker.domain.backup.BackupIssue
 import dev.vmikk.eventtracker.domain.backup.BackupProblem
+import dev.vmikk.eventtracker.domain.backup.BackupRunResult
+import dev.vmikk.eventtracker.domain.backup.BackupTarget
+import dev.vmikk.eventtracker.domain.backup.BackupTrigger
+import dev.vmikk.eventtracker.domain.backup.ConsentRequest
+import dev.vmikk.eventtracker.domain.backup.DestinationException
+import dev.vmikk.eventtracker.domain.backup.DestinationProblem
+import dev.vmikk.eventtracker.domain.backup.DriveConnectResult
 import dev.vmikk.eventtracker.domain.backup.RestoreMode
 import dev.vmikk.eventtracker.domain.backup.RestoreSummary
+import dev.vmikk.eventtracker.domain.backup.TargetOutcome
 import dev.vmikk.eventtracker.domain.backup.parseBackupFileTime
 import dev.vmikk.eventtracker.domain.model.AppSettings
+import dev.vmikk.eventtracker.domain.model.BackupFrequency
 import dev.vmikk.eventtracker.testing.CallLog
 import dev.vmikk.eventtracker.testing.FakeBackupDestination
+import dev.vmikk.eventtracker.testing.FakeBackupRunner
 import dev.vmikk.eventtracker.testing.FakeBackupService
 import dev.vmikk.eventtracker.testing.FakeDocumentStore
+import dev.vmikk.eventtracker.testing.FakeDriveConnector
 import dev.vmikk.eventtracker.testing.FakeFolderDestinationFactory
 import dev.vmikk.eventtracker.testing.FakePassphraseStore
 import dev.vmikk.eventtracker.testing.FakeSettingsRepository
@@ -25,6 +38,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -42,13 +56,27 @@ class BackupViewModelTest {
     private val factory = FakeFolderDestinationFactory(FakeBackupDestination(log))
     private val destination = factory.destination
     private val settings = FakeSettingsRepository(AppSettings(backupFolderUri = FOLDER))
+    private val connector = FakeDriveConnector(settings, FakeBackupDestination(log, "drive"))
+    private val runner = FakeBackupRunner(log)
+    private val driveDestination = connector.destination
 
     private fun viewModel(
         settings: FakeSettingsRepository = this.settings,
         passphrases: FakePassphraseStore = this.passphrases,
+        connector: FakeDriveConnector = this.connector,
     ): BackupViewModel {
-        return BackupViewModel(service, passphrases, documents, factory, settings, clock)
+        return BackupViewModel(service, passphrases, documents, factory, settings, connector, runner, clock)
     }
+
+    private fun written(vararg targets: BackupTarget) = BackupRunResult(
+        at = Instant.parse("2026-12-19T12:00:00Z"),
+        outcomes = targets.associateWith { TargetOutcome.Written(BackupFile("x", "x", 1, null), 0) },
+    )
+
+    private fun failedRun(target: BackupTarget) = BackupRunResult(
+        at = Instant.parse("2026-12-19T12:00:00Z"),
+        outcomes = mapOf(target to TargetOutcome.Failed(DestinationProblem.TRANSIENT)),
+    )
 
     private fun BackupViewModel.state() = uiState.value
 
@@ -88,7 +116,7 @@ class BackupViewModelTest {
             assertFalse(state().canBackUp)
             onBackUpNow()
             assertTrue(destination.files.isEmpty())
-            assertTrue(service.createdWith.isEmpty())
+            assertEquals(BackupMessage.Failed, state().message) // no target configured
         }
     }
 
@@ -116,17 +144,13 @@ class BackupViewModelTest {
     }
 
     @Test
-    fun `back up now writes named file with stored passphrase and updates last backup`() = runTest {
-        val pass = FakePassphraseStore("secret-pass")
-        val vm = viewModel(passphrases = pass)
+    fun `back up now runs the runner with MANUAL and reports all written`() = runTest {
+        runner.result = written(BackupTarget.FOLDER)
+        val vm = viewModel()
         vm.collected {
             onBackUpNow()
-            assertEquals(listOf("secret-pass"), service.createdWith)
-            assertEquals(listOf("write:$expectedName"), log.entries)
-            assertEquals("backup:secret-pass", destination.contents["doc:$expectedName"]!!.decodeToString())
-            assertEquals(clock.millis(), settings.settings.first().lastBackupSuccessAt)
-            assertEquals(BackupMessage.BackupSaved, state().message)
-            assertEquals(1, state().backups.size) // list reloaded
+            assertEquals(listOf(BackupTrigger.MANUAL), runner.triggers)
+            assertEquals(BackupMessage.BackupRun(setOf(BackupTarget.FOLDER), emptySet()), state().message)
             assertFalse(state().busy)
             onMessageShown()
             assertNull(state().message)
@@ -134,23 +158,42 @@ class BackupViewModelTest {
     }
 
     @Test
-    fun `back up now without passphrase is unencrypted`() = runTest {
+    fun `back up now reports partial success`() = runTest {
+        settings.setDriveAccount("me@example.com")
+        runner.result = written(BackupTarget.FOLDER).let {
+            it.copy(outcomes = it.outcomes + (BackupTarget.DRIVE to TargetOutcome.Failed(DestinationProblem.TRANSIENT)))
+        }
         val vm = viewModel()
         vm.collected {
             onBackUpNow()
-            assertEquals(listOf<String?>(null), service.createdWith)
+            assertEquals(
+                BackupMessage.BackupRun(setOf(BackupTarget.FOLDER), setOf(BackupTarget.DRIVE)),
+                state().message,
+            )
         }
     }
 
     @Test
-    fun `back up failure shows error and keeps last backup`() = runTest {
-        destination.failWrites = true
+    fun `back up now with run level issue shows failure`() = runTest {
+        runner.result = BackupRunResult(Instant.EPOCH, emptyMap(), BackupIssue.PASSPHRASE_UNAVAILABLE)
         val vm = viewModel()
         vm.collected {
             onBackUpNow()
             assertEquals(BackupMessage.Failed, state().message)
-            assertNull(settings.settings.first().lastBackupSuccessAt)
-            assertFalse(state().busy)
+        }
+    }
+
+    @Test
+    fun `back up now reloads the folder and drive lists`() = runTest {
+        settings.setDriveAccount("me@example.com")
+        val vm = viewModel()
+        vm.collected {
+            destination.add("eventtracker-2026-12-18-090000.etbk", "x")
+            driveDestination.add("eventtracker-2026-12-18-090000.etbk", "y")
+            runner.result = written(BackupTarget.FOLDER, BackupTarget.DRIVE)
+            onBackUpNow()
+            assertEquals(1, state().backups.size)
+            assertEquals(1, state().drive.backups.size)
         }
     }
 
@@ -253,20 +296,20 @@ class BackupViewModelTest {
         destination.add(name, content)
 
     @Test
-    fun `restore replace writes safety backup first then restores`() = runTest {
+    fun `restore replace runs safety backup first then restores`() = runTest {
         putFile("ok")
+        runner.result = written(BackupTarget.FOLDER)
         val vm = viewModel()
         vm.collected {
-            onRestoreFile("doc:eventtracker-2026-12-01-100000.etbk")
+            onRestoreFile(BackupSource.FOLDER, "doc:eventtracker-2026-12-01-100000.etbk")
             val step = state().restoreStep as RestoreStep.Preview
             assertEquals(RestoreMode.REPLACE, step.mode)
             assertEquals(emptyPreview(), step.preview)
             onRestoreConfirm()
-            assertEquals(listOf("write:$expectedName", "restore:REPLACE"), log.entries)
+            assertEquals(listOf("run:BEFORE_RESTORE", "restore:REPLACE"), log.entries)
             assertNull(state().restoreStep)
             assertEquals(BackupMessage.Restored(service.summary), state().message)
             assertFalse(state().busy)
-            assertEquals(2, state().backups.size) // safety backup is listed now
         }
     }
 
@@ -275,7 +318,7 @@ class BackupViewModelTest {
         putFile("ok")
         val vm = viewModel()
         vm.collected {
-            onRestoreFile("doc:eventtracker-2026-12-01-100000.etbk")
+            onRestoreFile(BackupSource.FOLDER, "doc:eventtracker-2026-12-01-100000.etbk")
             onRestoreModeChange(RestoreMode.MERGE)
             assertEquals(RestoreMode.MERGE, (state().restoreStep as RestoreStep.Preview).mode)
             onRestoreConfirm()
@@ -285,13 +328,14 @@ class BackupViewModelTest {
     }
 
     @Test
-    fun `replace without a folder restores without safety backup`() = runTest {
+    fun `replace with no targets restores without safety backup`() = runTest {
         documents.documents["content://picked"] = "ok".toByteArray()
         val vm = viewModel(FakeSettingsRepository())
         vm.collected {
             onRestoreUri("content://picked")
             onRestoreConfirm()
-            assertEquals(listOf("restore:REPLACE"), log.entries)
+            assertEquals(listOf("run:BEFORE_RESTORE", "restore:REPLACE"), log.entries)
+            assertEquals(1, service.restored.size)
         }
     }
 
@@ -300,8 +344,8 @@ class BackupViewModelTest {
         putFile("ok")
         val vm = viewModel()
         vm.collected {
-            onRestoreFile("doc:eventtracker-2026-12-01-100000.etbk")
-            destination.failWrites = true
+            onRestoreFile(BackupSource.FOLDER, "doc:eventtracker-2026-12-01-100000.etbk")
+            runner.result = failedRun(BackupTarget.FOLDER)
             onRestoreConfirm()
             assertEquals(RestoreStep.SafetyBackupFailed, state().restoreStep)
             assertTrue(service.restored.isEmpty())
@@ -316,7 +360,7 @@ class BackupViewModelTest {
         putFile("enc:stored-pass")
         val vm = viewModel(passphrases = FakePassphraseStore("stored-pass"))
         vm.collected {
-            onRestoreFile("doc:eventtracker-2026-12-01-100000.etbk")
+            onRestoreFile(BackupSource.FOLDER, "doc:eventtracker-2026-12-01-100000.etbk")
             val step = state().restoreStep as RestoreStep.Preview
             assertTrue(step.preview.encrypted)
         }
@@ -327,7 +371,7 @@ class BackupViewModelTest {
         putFile("enc:other-pass")
         val vm = viewModel()
         vm.collected {
-            onRestoreFile("doc:eventtracker-2026-12-01-100000.etbk")
+            onRestoreFile(BackupSource.FOLDER, "doc:eventtracker-2026-12-01-100000.etbk")
             assertEquals(RestoreStep.AskPassphrase(wrong = false), state().restoreStep)
             onRestorePassphrase("not-it-at-all".toCharArray())
             assertEquals(RestoreStep.AskPassphrase(wrong = true), state().restoreStep)
@@ -342,7 +386,7 @@ class BackupViewModelTest {
         putFile("enc:other-pass")
         val vm = viewModel(passphrases = FakePassphraseStore("stored-pass"))
         vm.collected {
-            onRestoreFile("doc:eventtracker-2026-12-01-100000.etbk")
+            onRestoreFile(BackupSource.FOLDER, "doc:eventtracker-2026-12-01-100000.etbk")
             assertEquals(RestoreStep.AskPassphrase(wrong = true), state().restoreStep)
             onRestorePassphrase("other-pass".toCharArray())
             assertTrue(state().restoreStep is RestoreStep.Preview)
@@ -413,7 +457,7 @@ class BackupViewModelTest {
         putFile("ok")
         val vm = viewModel()
         vm.collected {
-            onRestoreFile("doc:eventtracker-2026-12-01-100000.etbk")
+            onRestoreFile(BackupSource.FOLDER, "doc:eventtracker-2026-12-01-100000.etbk")
             onRestoreCancel()
             assertNull(state().restoreStep)
             onRestoreConfirm()
@@ -434,6 +478,179 @@ class BackupViewModelTest {
         vm.collected {
             assertTrue(state().backupsError)
             assertTrue(state().backups.isEmpty())
+        }
+    }
+
+    // ---- Google Drive ----
+
+    private fun driveVm(initial: AppSettings = AppSettings()) = FakeSettingsRepository(initial).let {
+        it to viewModel(it, connector = FakeDriveConnector(it, driveDestination))
+    }
+
+    @Test
+    fun `connect stores account, shows message and turns auto backup on`() = runTest {
+        val (repo, vm) = driveVm()
+        vm.collected {
+            onConnectDrive()
+            assertEquals("me@example.com", state().drive.account)
+            assertEquals(BackupMessage.DriveConnected("me@example.com"), state().message)
+            assertTrue(repo.settings.first().backupEnabled)
+            assertFalse(state().drive.connecting)
+            assertTrue(state().autoBackup.available)
+        }
+    }
+
+    @Test
+    fun `connect keeps auto backup enabled and frequency`() = runTest {
+        val (repo, vm) = driveVm(AppSettings(backupEnabled = true, backupFrequency = BackupFrequency.WEEKLY))
+        vm.collected {
+            onConnectDrive()
+            assertTrue(repo.settings.first().backupEnabled)
+            assertEquals(BackupFrequency.WEEKLY, repo.settings.first().backupFrequency)
+        }
+    }
+
+    @Test
+    fun `consent flow launches once then finishes with the same result`() = runTest {
+        val request = ConsentRequest(Any())
+        val fake = FakeDriveConnector(settings, driveDestination)
+        fake.connectResult = DriveConnectResult.NeedsConsent(request)
+        val vm = viewModel(connector = fake)
+        vm.collected {
+            onConnectDrive()
+            assertSame(request, state().consentRequest)
+            assertTrue(state().drive.connecting)
+            onConsentLaunched()
+            assertNull(state().consentRequest)
+            assertTrue(state().drive.connecting)
+            val data = Any()
+            onConsentResult(data)
+            assertSame(data, fake.consentResults.single())
+            assertEquals("me@example.com", state().drive.account)
+            assertFalse(state().drive.connecting)
+        }
+    }
+
+    @Test
+    fun `consent result null cancels`() = runTest {
+        val fake = FakeDriveConnector(settings, driveDestination)
+        fake.connectResult = DriveConnectResult.NeedsConsent(ConsentRequest(Any()))
+        fake.finishResult = DriveConnectResult.Cancelled
+        val vm = viewModel(connector = fake)
+        vm.collected {
+            onConnectDrive()
+            onConsentLaunched()
+            onConsentResult(null)
+            assertFalse(state().drive.connecting)
+            assertNull(state().drive.account)
+            assertNull(state().message)
+        }
+    }
+
+    @Test
+    fun `connect failure is shown as connect error and cleared on retry`() = runTest {
+        val fake = FakeDriveConnector(settings, driveDestination)
+        fake.connectResult = DriveConnectResult.Failed(DestinationProblem.NOT_CONFIGURED)
+        val vm = viewModel(connector = fake)
+        vm.collected {
+            onConnectDrive()
+            assertEquals(DestinationProblem.NOT_CONFIGURED, state().drive.connectError)
+            assertFalse(state().drive.connecting)
+            fake.connectResult = DriveConnectResult.Connected("me@example.com")
+            onConnectDrive()
+            assertNull(state().drive.connectError)
+        }
+    }
+
+    @Test
+    fun `drive backups load on connect with source and device`() = runTest {
+        driveDestination.add("eventtracker-2026-12-18-090000.etbk", "y", deviceName = "Pixel 8")
+        val (_, vm) = driveVm()
+        vm.collected {
+            assertTrue(state().drive.backups.isEmpty())
+            onConnectDrive()
+            val item = state().drive.backups.single()
+            assertEquals(BackupSource.DRIVE, item.source)
+            assertEquals("Pixel 8", item.file.deviceName)
+            assertEquals(Instant.parse("2026-12-18T09:00:00Z"), item.at)
+        }
+    }
+
+    @Test
+    fun `drive list auth error is surfaced`() = runTest {
+        driveDestination.listFailure = DestinationException(DestinationProblem.AUTH_REQUIRED)
+        val (_, vm) = driveVm(AppSettings(driveAccount = "me@example.com"))
+        vm.collected {
+            assertEquals(DestinationProblem.AUTH_REQUIRED, state().drive.backupsError)
+            assertTrue(state().drive.backups.isEmpty())
+        }
+    }
+
+    @Test
+    fun `drive list unexpected error is FAILED`() = runTest {
+        driveDestination.listFailure = IllegalStateException("boom")
+        val (_, vm) = driveVm(AppSettings(driveAccount = "me@example.com"))
+        vm.collected { assertEquals(DestinationProblem.FAILED, state().drive.backupsError) }
+    }
+
+    @Test
+    fun `disconnect needs confirmation, clears account and drive issue`() = runTest {
+        val (repo, vm) = driveVm(AppSettings(driveAccount = "me@example.com", backupIssue = BackupIssue.DRIVE_NO_SPACE))
+        vm.collected {
+            onDisconnectDrive()
+            assertTrue(state().confirmDisconnect)
+            onDismissDisconnect()
+            assertFalse(state().confirmDisconnect)
+            assertEquals("me@example.com", state().drive.account)
+            onDisconnectDrive()
+            onConfirmDisconnect()
+            assertFalse(state().confirmDisconnect)
+            assertNull(state().drive.account)
+            assertNull(repo.settings.first().backupIssue)
+            assertEquals(BackupMessage.DriveDisconnected, state().message)
+        }
+    }
+
+    @Test
+    fun `disconnect keeps a folder issue`() = runTest {
+        val (repo, vm) = driveVm(
+            AppSettings(driveAccount = "me@example.com", backupIssue = BackupIssue.FOLDER_UNAVAILABLE),
+        )
+        vm.collected {
+            onConfirmDisconnect()
+            assertEquals(BackupIssue.FOLDER_UNAVAILABLE, repo.settings.first().backupIssue)
+        }
+    }
+
+    @Test
+    fun `auto backup switch and frequency write settings`() = runTest {
+        val vm = viewModel()
+        vm.collected {
+            onAutoBackupChange(true)
+            onBackupFrequencyChange(BackupFrequency.WEEKLY)
+            assertTrue(state().autoBackup.enabled)
+            assertEquals(BackupFrequency.WEEKLY, state().autoBackup.frequency)
+            onAutoBackupChange(false)
+            assertFalse(settings.settings.first().backupEnabled)
+        }
+    }
+
+    @Test
+    fun `auto backup availability and issue come from settings`() = runTest {
+        val none = viewModel(FakeSettingsRepository())
+        none.collected { assertFalse(state().autoBackup.available) }
+        val withIssue = viewModel(FakeSettingsRepository(AppSettings(backupIssue = BackupIssue.FOLDER_UNAVAILABLE)))
+        withIssue.collected { assertEquals(BackupIssue.FOLDER_UNAVAILABLE, state().autoBackup.issue) }
+        viewModel().collected { assertTrue(state().autoBackup.available) }
+    }
+
+    @Test
+    fun `restore from a drive item reads the drive destination`() = runTest {
+        driveDestination.add("eventtracker-2026-12-01-100000.etbk", "ok")
+        val (_, vm) = driveVm(AppSettings(driveAccount = "me@example.com"))
+        vm.collected {
+            onRestoreFile(BackupSource.DRIVE, "doc:eventtracker-2026-12-01-100000.etbk")
+            assertTrue(state().restoreStep is RestoreStep.Preview)
         }
     }
 

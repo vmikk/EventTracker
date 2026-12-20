@@ -3,6 +3,40 @@
 <resources>
     <string name="backup_title">Backup &amp; restore</string>
 
+    <string name="backup_section_drive">Google Drive</string>
+    <string name="backup_drive_explanation">Backups go to a hidden app folder in your Google Drive. They count toward your Drive storage and are removed if you disconnect the app from your Google account.</string>
+    <string name="backup_drive_connect">Connect Google Drive</string>
+    <string name="backup_drive_connecting">Connecting…</string>
+    <string name="backup_drive_error_not_configured">Google Drive isn\'t available in this build (developer setup missing) or Google Play services are unavailable.</string>
+    <string name="backup_drive_error_transient">No connection. Try again.</string>
+    <string name="backup_drive_error_failed">Couldn\'t connect to Google Drive.</string>
+    <string name="backup_drive_last">Last Drive backup: %1$s</string>
+    <string name="backup_drive_never">Last Drive backup: Never</string>
+    <string name="backup_drive_disconnect">Disconnect</string>
+    <string name="backup_drive_disconnect_title">Disconnect Google Drive?</string>
+    <string name="backup_drive_disconnect_message">Automatic backups to Google Drive stop. Backups already in your Drive stay there and can be removed only by removing this app\'s access in your Google account.</string>
+    <string name="backup_drive_reconnect">Reconnect</string>
+    <string name="backup_drive_list_error">Couldn\'t load Drive backups</string>
+    <string name="backup_drive_loading">Loading Drive backups…</string>
+
+    <string name="backup_section_auto">Automatic backup</string>
+    <string name="backup_auto_switch">Back up automatically</string>
+    <string name="backup_auto_unavailable">Connect Google Drive or choose a folder first.</string>
+    <string name="backup_auto_daily">Daily</string>
+    <string name="backup_auto_weekly">Weekly</string>
+
+    <string name="backup_issue_title">Action needed</string>
+    <string name="backup_issue_drive_auth">Google Drive needs your permission again.</string>
+    <string name="backup_issue_drive_not_configured">Google Drive isn\'t available in this build (developer setup missing) or Google Play services are unavailable.</string>
+    <string name="backup_issue_drive_no_space">Your Google Drive storage is full.</string>
+    <string name="backup_issue_folder">The backup folder is no longer accessible.</string>
+    <string name="backup_issue_passphrase">The backup passphrase can\'t be read on this device, so nothing was backed up.</string>
+    <string name="backup_issue_set_passphrase">Set passphrase</string>
+
+    <string name="backup_source_drive">Drive</string>
+    <string name="backup_source_folder">Folder</string>
+    <string name="backup_list_separator">" · "</string>
+
     <string name="backup_section_folder">Backup folder</string>
     <string name="backup_no_folder">No folder chosen</string>
     <string name="backup_no_folder_hint">Choose a folder to keep backups in, for example one that syncs to the cloud.</string>
@@ -39,7 +73,7 @@
     <string name="backup_disable_confirm">Turn off</string>
 
     <string name="backup_section_restore">Restore</string>
-    <string name="backup_restore_empty">No backups in this folder yet</string>
+    <string name="backup_restore_empty">No backups yet</string>
     <string name="backup_restore_folder_error">This folder cannot be read. Choose it again.</string>
     <string name="backup_restore_unknown_date">Unknown date</string>
     <string name="backup_restore_from_file">Restore or import from file…</string>
@@ -73,7 +107,7 @@
         <item quantity="other">%d custom entries</item>
     </plurals>
     <string name="backup_preview_mode_replace">Replace all current data</string>
-    <string name="backup_preview_mode_replace_detail">Everything you have now is deleted and replaced by this backup. If a backup folder is set, your current data is saved there first.</string>
+    <string name="backup_preview_mode_replace_detail">Everything you have now is deleted and replaced by this backup. If a backup destination is set, your current data is saved there first.</string>
     <string name="backup_preview_mode_merge">Merge into current data</string>
     <string name="backup_preview_mode_merge_detail">Keeps your current data and adds what is missing. When both have the same entry, the newer one wins.</string>
     <string name="backup_preview_confirm_replace">Replace</string>
@@ -84,7 +118,7 @@
     <string name="backup_problem_newer_format">This backup was made by a newer version of the app. Update the app to restore it.</string>
     <string name="backup_problem_corrupt">This file is damaged or incomplete.</string>
     <string name="backup_problem_invalid_content">This backup contains invalid data and cannot be restored.</string>
-    <string name="backup_problem_safety_backup">Your current data could not be saved to the backup folder first, so nothing was changed. Check the folder and try again.</string>
+    <string name="backup_problem_safety_backup">Your current data could not be backed up first, so nothing was changed. Check your backup settings and try again.</string>
 
     <string name="backup_action_cancel">Cancel</string>
     <string name="backup_action_close">Close</string>
@@ -93,6 +127,11 @@
     <string name="backup_message_file_saved">Backup file saved</string>
     <string name="backup_message_passphrase_saved">Passphrase saved</string>
     <string name="backup_message_encryption_disabled">Encryption turned off</string>
+    <string name="backup_message_drive_connected">Connected as %1$s</string>
+    <string name="backup_message_drive_disconnected">Google Drive disconnected</string>
+    <string name="backup_message_run_partial">Backup saved to %1$s; %2$s failed</string>
+    <string name="backup_target_drive">Google Drive</string>
+    <string name="backup_target_folder">folder</string>
     <string name="backup_message_failed">Something went wrong. Please try again.</string>
     <string name="backup_message_restored">Restored %1$s, %2$s and %3$s</string>
     <string name="backup_message_restored_dropped">%1$s (%2$s skipped because they did not fit)</string>
