@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_config_title">Widget</string>
+    <string name="widget_config_close">Close</string>
+    <string name="widget_config_automatic">Automatic</string>
+    <string name="widget_config_automatic_hint">The first event types in your order (Settings › Manage event types)</string>
+    <string name="widget_config_choose">Choose event types</string>
+    <plurals name="widget_config_limit_hint">
+        <item quantity="one">Shows up to %d type; a smaller widget shows fewer.</item>
+        <item quantity="other">Shows up to %d types; a smaller widget shows fewer.</item>
+    </plurals>
+    <string name="widget_config_empty">No event types yet. Add some in the app first.</string>
+    <string name="widget_config_save">Save</string>
+</resources>
