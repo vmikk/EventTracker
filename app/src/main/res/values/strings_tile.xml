@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tile_label">Quick log</string>
+    <string name="tile_choose_type">Choose a type</string>
+    <string name="tile_state_happened">Happened today</string>
+    <string name="tile_state_unset">Not logged today</string>
+    <string name="tile_state_not_happened">Didn\'t happen today</string>
 </resources>

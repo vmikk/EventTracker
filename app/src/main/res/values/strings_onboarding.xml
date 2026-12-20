@@ -1,4 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="onboarding_get_started">Get started</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_page_indicator">Page %1$d of %2$d</string>
+
+    <string name="onboarding_track_emoji">🗓️</string>
+    <string name="onboarding_track_title">Track what matters</string>
+    <string name="onboarding_track_body">Event types are the things you want to keep an eye on — a workout, study time, a coffee. Give each one an emoji or a colour. You can change them any time.</string>
+    <string name="onboarding_sample_workout">Workout</string>
+    <string name="onboarding_sample_study">Study</string>
+    <string name="onboarding_sample_coffee">Coffee</string>
+
+    <string name="onboarding_tap_emoji">👆</string>
+    <string name="onboarding_tap_title">Tap a day</string>
+    <string name="onboarding_tap_body">Open a day in the calendar, then tap a chip to change it: not logged, happened, didn\'t happen. Try it here — nothing is saved.</string>
+
+    <string name="onboarding_skipped_emoji">🙅</string>
+    <string name="onboarding_skipped_title">\"Didn\'t happen\" is a choice</string>
+    <string name="onboarding_skipped_body">Mark it when you consciously skipped it — it\'s different from forgetting to log.</string>
+
+    <string name="onboarding_backup_emoji">🔒</string>
+    <string name="onboarding_backup_title">Keep your data safe</string>
+    <string name="onboarding_backup_body">Back up to your Google Drive (a hidden app folder only this app can see) or to a folder you choose. Restoring on a new phone takes a minute.</string>
+    <string name="onboarding_backup_setup">Set up backup</string>
+    <string name="onboarding_backup_not_now">Not now</string>
 </resources>
