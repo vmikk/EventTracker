@@ -57,6 +57,18 @@
                 android:resource="@xml/today_widget_info" />
         </receiver>
 
+        <!-- Per-widget type choice: opened by the launcher on placement and from the widget's long-press settings. -->
+        <activity
+            android:name=".widget.config.WidgetConfigActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Tracker">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <!-- M5: Quick Settings tile for one chosen event type. -->
         <service
             android:name=".tile.QuickLogTileService"

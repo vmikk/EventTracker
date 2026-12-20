@@ -14,3 +14,8 @@ annotation class DefaultDispatcher
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
 annotation class ApplicationScope
+
+/** Preferences file of per-widget settings (`widget_config`), separate from the backed-up app settings. */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class WidgetConfigStore

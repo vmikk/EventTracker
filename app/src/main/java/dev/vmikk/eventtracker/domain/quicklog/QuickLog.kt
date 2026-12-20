@@ -22,6 +22,12 @@ interface QuickLogger {
     /** The first [limit] non-archived types in user order with their states on [date]. */
     fun observeQuickTypes(date: LocalDate, limit: Int): Flow<List<QuickType>>
 
+    /**
+     * The chosen [typeIds] (a configured widget) in that order with their states on [date], at most [limit]; ids of
+     * archived or deleted types are skipped (later ones move up).
+     */
+    fun observeTypes(date: LocalDate, typeIds: List<String>, limit: Int): Flow<List<QuickType>>
+
     /** The state of one type on [date]; emits `null` for the type itself when it is missing or archived. */
     fun observeType(typeId: String, date: LocalDate): Flow<QuickType?>
 

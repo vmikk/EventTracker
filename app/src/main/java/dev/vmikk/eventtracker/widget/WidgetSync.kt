@@ -52,7 +52,8 @@ class WidgetSync @Inject constructor(
     fun start() {
         scope.launch { syncSchedule() }
         todayFlow()
-            .flatMapLatest { quickLogger.observeQuickTypes(it, MAX_TYPES) }
+            // All active types, not just the first MAX_TYPES: a configured widget may show any of them.
+            .flatMapLatest { quickLogger.observeQuickTypes(it, Int.MAX_VALUE) }
             .debounce(DEBOUNCE_MS)
             .onEach { refresh() }
             .launchIn(scope)

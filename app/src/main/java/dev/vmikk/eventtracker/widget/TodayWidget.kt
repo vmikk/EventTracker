@@ -10,6 +10,7 @@ import androidx.glance.GlanceTheme
 import androidx.glance.LocalSize
 import androidx.glance.action.ActionParameters
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.provideContent
@@ -20,9 +21,14 @@ import dagger.hilt.components.SingletonComponent
 import dev.vmikk.eventtracker.R
 import dev.vmikk.eventtracker.domain.model.EntryState
 import dev.vmikk.eventtracker.domain.quicklog.QuickLogger
+import dev.vmikk.eventtracker.domain.quicklog.QuickType
+import dev.vmikk.eventtracker.domain.widget.WidgetConfigRepository
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flatMapLatest
 
 /** Hilt access for the widget classes, which are not created by Hilt. */
 @EntryPoint
@@ -30,6 +36,9 @@ import java.util.Locale
 interface TodayWidgetEntryPoint {
     /** Logging facade shared with the other quick surfaces. */
     fun quickLogger(): QuickLogger
+
+    /** Per-widget type choice. */
+    fun widgetConfig(): WidgetConfigRepository
 }
 
 /** [WidgetText] backed by string resources. */
@@ -53,8 +62,9 @@ internal class ContextWidgetText(private val context: Context) : WidgetText {
 }
 
 /**
- * "Today" home-screen widget (brief §6.8, T5.3). Header: today's date (tap → opens the app). Body: chips for the
- * first quick types (`QuickLogger.observeQuickTypes(today, limit)`, limit from the widget size), each showing emoji /
+ * "Today" home-screen widget (brief §6.8, T5.3). Header: today's date (tap → opens the app). Body: chips for this
+ * widget's types — its own choice from [WidgetConfigRepository] (configuration activity) or, when automatic, the first
+ * quick types (`QuickLogger.observeQuickTypes(today, limit)`, limit from the widget size) — each showing emoji /
  * colour, name and state (happened / didn't happen / unset — not by colour alone); tap → `QuickLogger.cycle` via an
  * `ActionCallback`. Material 3 Glance theme with dynamic colours. Dependencies through a Hilt `@EntryPoint`.
  * The day is read once per render; [WidgetSync] and midnight work re-render it after a date change.
@@ -63,16 +73,19 @@ class TodayWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Responsive(WidgetSizeBucket.entries.map { it.size }.toSet())
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val logger = EntryPointAccessors.fromApplication(
+        val entryPoint = EntryPointAccessors.fromApplication(
             context.applicationContext,
             TodayWidgetEntryPoint::class.java,
-        ).quickLogger()
+        )
+        val logger = entryPoint.quickLogger()
+        val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
         val day = logger.today()
         val locale = Locale.getDefault()
         val formatter = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, DATE_SKELETON), locale)
         val text = ContextWidgetText(context)
         provideContent {
-            val types by logger.observeQuickTypes(day, MAX_TYPES).collectAsState(initial = null)
+            val typesFlow = remember { shownTypes(entryPoint.widgetConfig(), logger, appWidgetId, day) }
+            val types by typesFlow.collectAsState(initial = null)
             val state = remember(types) { TodayWidgetState.from(day, types, formatter, text) }
             GlanceTheme {
                 TodayWidgetContent(state, WidgetSizeBucket.forSize(LocalSize.current))
@@ -80,9 +93,27 @@ class TodayWidget : GlanceAppWidget() {
         }
     }
 
+    /** A removed widget: forget its type choice (runs inside the receiver's own `goAsync`). */
+    override suspend fun onDelete(context: Context, glanceId: GlanceId) {
+        EntryPointAccessors.fromApplication(context.applicationContext, TodayWidgetEntryPoint::class.java)
+            .widgetConfig()
+            .remove(listOf(GlanceAppWidgetManager(context).getAppWidgetId(glanceId)))
+    }
+
     private companion object {
         const val DATE_SKELETON = "EEEdMMM"
     }
+}
+
+/** Types one widget shows on [day]: its chosen ids, or the first quick types when it is automatic (`null`). */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun shownTypes(
+    config: WidgetConfigRepository,
+    logger: QuickLogger,
+    appWidgetId: Int,
+    day: LocalDate,
+): Flow<List<QuickType>> = config.observeTypeIds(appWidgetId).flatMapLatest { ids ->
+    if (ids.isNullOrEmpty()) logger.observeQuickTypes(day, MAX_TYPES) else logger.observeTypes(day, ids, MAX_TYPES)
 }
 
 /** Taps the rendered type: cycles its state on the rendered day, then re-renders. */

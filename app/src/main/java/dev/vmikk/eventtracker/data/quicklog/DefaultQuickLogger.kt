@@ -31,6 +31,15 @@ class DefaultQuickLogger @Inject constructor(
         types.take(limit.coerceAtLeast(0)).map { QuickType(it, states[it.id]) }
     }.distinctUntilChanged()
 
+    override fun observeTypes(date: LocalDate, typeIds: List<String>, limit: Int): Flow<List<QuickType>> = combine(
+        eventTypes.observeEventTypes(includeArchived = false),
+        dayEntries.observeDay(date.toEpochDay()),
+    ) { types, entries ->
+        val byId = types.associateBy { it.id }
+        val states = entries.associate { it.eventTypeId to it.state }
+        typeIds.distinct().mapNotNull { byId[it] }.take(limit.coerceAtLeast(0)).map { QuickType(it, states[it.id]) }
+    }.distinctUntilChanged()
+
     override fun observeType(typeId: String, date: LocalDate): Flow<QuickType?> = combine(
         eventTypes.observeEventType(typeId),
         dayEntries.observeDay(date.toEpochDay()),

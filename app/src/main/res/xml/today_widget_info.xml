@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- "Today" widget (T5.3 may tune sizes / add previewLayout). Updates are pushed by WidgetSync: no periodic wakeups. -->
+<!-- "Today" widget. Updates are pushed by WidgetSync: no periodic wakeups. configure + reconfigurable: the type
+     choice opens on placement and again from the launcher's long-press "customize" / widget settings. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="dev.vmikk.eventtracker.widget.config.WidgetConfigActivity"
     android:description="@string/widget_today_description"
     android:initialLayout="@layout/glance_default_loading_layout"
     android:minWidth="180dp"
@@ -11,4 +13,5 @@
     android:targetCellWidth="3"
     android:targetCellHeight="2"
     android:updatePeriodMillis="0"
-    android:widgetCategory="home_screen" />
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable" />

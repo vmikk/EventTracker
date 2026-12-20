@@ -47,6 +47,21 @@ class DefaultQuickLoggerTest {
     }
 
     @Test
+    fun `chosen types keep the given order, skip archived and missing ids, and respect the limit`() = runTest {
+        val a = store.addType("A")
+        val hidden = store.addType("Hidden", archived = true)
+        val b = store.addType("B")
+        val c = store.addType("C")
+        entries.setState(day.toEpochDay(), c.id, EntryState.HAPPENED)
+
+        val chosen = logger.observeTypes(day, listOf(c.id, hidden.id, "gone", a.id, b.id, c.id), limit = 2).first()
+
+        assertEquals(listOf("C", "A"), chosen.map { it.type.name })
+        assertEquals(listOf(EntryState.HAPPENED, null), chosen.map { it.state })
+        assertEquals(emptyList<String>(), logger.observeTypes(day, emptyList(), limit = 4).first())
+    }
+
+    @Test
     fun `observeType is null for missing or archived types`() = runTest {
         val a = store.addType("A")
         val hidden = store.addType("Hidden", archived = true)
