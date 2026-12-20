@@ -36,6 +36,9 @@
     <string name="stats_property_top_option">%1$s %2$d×</string>
     <string name="stats_property_filled">filled %1$d×</string>
     <string name="stats_card_percent_description">%1$s of days</string>
+    <!-- Date range of a week / custom period: start – end -->
+    <string name="stats_period_range">%1$s – %2$s</string>
+    <string name="stats_card_chart_description">%1$s: %2$s</string>
 
     <string name="stats_other_events">Other events</string>
     <plurals name="stats_custom_days">

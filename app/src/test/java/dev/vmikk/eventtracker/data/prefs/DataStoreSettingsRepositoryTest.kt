@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
@@ -32,7 +33,10 @@ class DataStoreSettingsRepositoryTest {
 
     @Test
     fun `empty store yields defaults`() = runTest {
-        assertEquals(AppSettings(), repository().settings.first())
+        val settings = repository().settings.first()
+        assertEquals(AppSettings(), settings)
+        assertNull("daily reminder is off by default", settings.reminderTime)
+        assertFalse("app lock is off by default", settings.appLockEnabled)
     }
 
     @Test

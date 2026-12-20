@@ -40,6 +40,8 @@ interface StatsText : SummaryText {
     fun filled(count: Int): String
 
     fun percentDescription(percent: String): String
+
+    fun chartDescription(name: String, summary: String): String
 }
 
 /** Everything a stats card shows, already formatted. [description] is the single TalkBack description of the card. */
@@ -108,7 +110,7 @@ fun cardTexts(card: TypeStatsCardUi, text: StatsText): CardTexts {
     val streakLine = if (stats.bestStreak > 0) text.streak(stats.currentStreak, stats.bestStreak) else null
     val totalLine = if (stats.totalCount > stats.happenedDays) text.total(stats.totalCount) else null
     val propertyLines = stats.properties.mapNotNull { summarizeProperty(it, text) }.take(MAX_CARD_PROPERTIES)
-    val chartDescription = "${card.type.name}: $daysOf"
+    val chartDescription = text.chartDescription(card.type.name, daysOf)
     val description = listOfNotNull(
         card.type.name,
         if (stats.applicableDays == 0) null else text.percentDescription(percent),
@@ -159,6 +161,9 @@ private class ResourceStatsText(private val resources: Resources) : StatsText {
 
     override fun percentDescription(percent: String) =
         resources.getString(R.string.stats_card_percent_description, percent)
+
+    override fun chartDescription(name: String, summary: String) =
+        resources.getString(R.string.stats_card_chart_description, name, summary)
 }
 
 /** Resource-backed [StatsText] that follows configuration changes. */

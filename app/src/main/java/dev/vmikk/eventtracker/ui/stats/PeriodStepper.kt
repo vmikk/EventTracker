@@ -32,9 +32,9 @@ import java.util.Locale
 
 /**
  * Human label of [period]: MONTH "December 2026", YEAR "2026", WEEK/CUSTOM a date range ("Dec 14, 2026 – Dec 20, 2026",
- * a single date when start == end).
+ * a single date when start == end). [rangePattern] joins two dates (`R.string.stats_period_range`, "%1$s – %2$s").
  */
-fun formatPeriodLabel(period: StatsPeriod, locale: Locale): String = when (period.kind) {
+fun formatPeriodLabel(period: StatsPeriod, locale: Locale, rangePattern: String): String = when (period.kind) {
     PeriodKind.MONTH -> DateTimeFormatter.ofPattern("LLLL yyyy", locale).format(period.start)
         .replaceFirstChar { it.titlecase(locale) }
 
@@ -45,7 +45,7 @@ fun formatPeriodLabel(period: StatsPeriod, locale: Locale): String = when (perio
         if (period.start == period.end) {
             format.format(period.start)
         } else {
-            "${format.format(period.start)} – ${format.format(period.end)}"
+            rangePattern.format(format.format(period.start), format.format(period.end))
         }
     }
 }
@@ -68,7 +68,7 @@ fun PeriodStepper(
             )
         }
         Text(
-            text = formatPeriodLabel(period, locale),
+            text = formatPeriodLabel(period, locale, stringResource(R.string.stats_period_range)),
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
             modifier = Modifier

@@ -45,6 +45,8 @@ private object FakeStatsText : StatsText {
     override fun filled(count: Int) = "filled $count×"
 
     override fun percentDescription(percent: String) = "$percent of days"
+
+    override fun chartDescription(name: String, summary: String) = "$name: $summary"
 }
 
 class StatsFormattingTest {

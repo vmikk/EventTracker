@@ -29,14 +29,12 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -267,7 +265,9 @@ private fun ClickableItem(
 @Composable
 private fun MarkersItem(value: Int, onValueChangeFinished: (Int) -> Unit) {
     val range = AppSettings.MAX_MARKERS_RANGE
-    var dragging by remember(value) { mutableFloatStateOf(value.toFloat()) }
+    val slider = remember(value) {
+        SliderState(value.toFloat(), range.last - range.first - 1, range.toFloatRange())
+    }
     val description = stringResource(R.string.settings_markers_slider_description)
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -280,16 +280,14 @@ private fun MarkersItem(value: Int, onValueChangeFinished: (Int) -> Unit) {
                 )
             }
             Text(
-                text = stringResource(R.string.settings_markers_summary, dragging.roundToInt()),
+                text = stringResource(R.string.settings_markers_summary, slider.value.roundToInt()),
                 style = MaterialTheme.typography.bodyLarge,
             )
         }
         Slider(
-            value = dragging,
-            onValueChange = { dragging = it },
-            onValueChangeFinished = { onValueChangeFinished(dragging.roundToInt()) },
-            valueRange = range.first.toFloat()..range.last.toFloat(),
-            steps = range.last - range.first - 1,
+            state = slider,
+            onValueChange = { slider.value = it },
+            onValueChangeFinished = { onValueChangeFinished(slider.value.roundToInt()) },
             modifier = Modifier.semantics { contentDescription = description },
         )
     }
@@ -358,3 +356,5 @@ private fun ThemeMode.labelRes(): Int = when (this) {
     ThemeMode.LIGHT -> R.string.theme_light
     ThemeMode.DARK -> R.string.theme_dark
 }
+
+private fun IntRange.toFloatRange(): ClosedFloatingPointRange<Float> = first.toFloat()..last.toFloat()

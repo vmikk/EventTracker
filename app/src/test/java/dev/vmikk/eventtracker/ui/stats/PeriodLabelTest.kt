@@ -10,24 +10,29 @@ import org.junit.Test
 
 class PeriodLabelTest {
     private val day = LocalDate.of(2026, 12, 17)
+    private val range = "%1\$s – %2\$s"
 
     @Test fun `labels per kind`() {
         val us = Locale.US
         assertEquals(
             "December 2026",
-            formatPeriodLabel(StatsPeriod.containing(PeriodKind.MONTH, day, DayOfWeek.MONDAY), us),
+            formatPeriodLabel(StatsPeriod.containing(PeriodKind.MONTH, day, DayOfWeek.MONDAY), us, range),
         )
-        assertEquals("2026", formatPeriodLabel(StatsPeriod.containing(PeriodKind.YEAR, day, DayOfWeek.MONDAY), us))
+        assertEquals(
+            "2026",
+            formatPeriodLabel(StatsPeriod.containing(PeriodKind.YEAR, day, DayOfWeek.MONDAY), us, range),
+        )
         assertEquals(
             "Dec 14, 2026 – Dec 20, 2026",
-            formatPeriodLabel(StatsPeriod.containing(PeriodKind.WEEK, day, DayOfWeek.MONDAY), us),
+            formatPeriodLabel(StatsPeriod.containing(PeriodKind.WEEK, day, DayOfWeek.MONDAY), us, range),
         )
-        assertEquals("Dec 17, 2026", formatPeriodLabel(StatsPeriod(PeriodKind.CUSTOM, day, day), us))
+        assertEquals("Dec 17, 2026", formatPeriodLabel(StatsPeriod(PeriodKind.CUSTOM, day, day), us, range))
         assertEquals(
             "Detsember 2026",
             formatPeriodLabel(
                 StatsPeriod.containing(PeriodKind.MONTH, day, DayOfWeek.MONDAY),
                 Locale.forLanguageTag("et"),
+                range,
             ),
         )
     }
