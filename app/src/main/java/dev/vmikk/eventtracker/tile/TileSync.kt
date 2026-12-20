@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 
 /**
- * Asks the system to refresh the tile (`TileService.requestListeningState`) when the chosen type, its state today or
+ * Enables the tile component only while a type is chosen ([QuickTileComponent]) and asks the system to refresh the tile (`TileService.requestListeningState`) when the chosen type, its state today or
  * the date changes while the process is alive (started from `TrackerApplication.onCreate`, T5.4).
  */
 @Singleton
@@ -31,6 +31,12 @@ class TileSync @Inject constructor(
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
     fun start() {
+        // Tile listed in the system only while a type is chosen (also after a restore or "None").
+        settings.settings
+            .map { it.quickTileTypeId != null }
+            .distinctUntilChanged()
+            .onEach { QuickTileComponent.setEnabled(context, it) }
+            .launchIn(scope)
         settings.settings
             .map { it.quickTileTypeId }
             .distinctUntilChanged()

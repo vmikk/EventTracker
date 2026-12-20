@@ -69,9 +69,10 @@
             </intent-filter>
         </activity>
 
-        <!-- M5: Quick Settings tile for one chosen event type. -->
+        <!-- M5: Quick Settings tile for one chosen event type. Disabled until a type is chosen (QuickTileComponent). -->
         <service
             android:name=".tile.QuickLogTileService"
+            android:enabled="false"
             android:exported="true"
             android:icon="@drawable/ic_tile_quick_log"
             android:label="@string/tile_label"

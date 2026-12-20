@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.vmikk.eventtracker.R
 import dev.vmikk.eventtracker.domain.model.ThemeMode
 import dev.vmikk.eventtracker.tile.QuickLogTileService
+import dev.vmikk.eventtracker.tile.QuickTileComponent
 import dev.vmikk.eventtracker.ui.theme.TrackerTheme
 import java.time.DayOfWeek
 import java.time.LocalTime
@@ -114,6 +115,8 @@ private fun openNotificationSettings(context: Context) {
 
 /** Asks the system to add the Quick Settings tile; [onResult] gets the snackbar text for the outcome. */
 private fun requestAddTile(context: Context, onResult: (Int) -> Unit) {
+    // Only offered once a type is chosen; enable here too so the request never races TileSync.
+    QuickTileComponent.setEnabled(context, true)
     val manager = context.getSystemService(StatusBarManager::class.java)
     if (manager == null) {
         onResult(R.string.settings_tile_not_added)
