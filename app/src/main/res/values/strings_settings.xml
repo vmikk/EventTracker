@@ -27,9 +27,9 @@
     <!-- Tracking -->
     <string name="settings_manage_event_types">Manage event types</string>
     <string name="settings_tile">Quick Settings tile</string>
-    <string name="settings_tile_not_set">Not set</string>
-    <string name="settings_tile_summary">%1$s %2$s</string>
-    <string name="settings_tile_summary_no_emoji">%1$s</string>
+    <string name="settings_tile_not_set">Off · log one event type with a tap from the Quick Settings panel (swipe down from the top of the screen)</string>
+    <string name="settings_tile_summary">%1$s %2$s · tap the tile in the Quick Settings panel to log it today</string>
+    <string name="settings_tile_summary_no_emoji">%1$s · tap the tile in the Quick Settings panel to log it today</string>
     <string name="settings_tile_dialog_title">Quick Settings tile</string>
     <string name="settings_tile_none">None</string>
     <string name="settings_tile_no_types">No event types yet</string>

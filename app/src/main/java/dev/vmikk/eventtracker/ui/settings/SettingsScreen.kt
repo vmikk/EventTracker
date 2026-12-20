@@ -153,9 +153,9 @@ fun SettingsContent(
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         LazyColumn(contentPadding = padding) {
-            appearanceSection(state, actions)
-            calendarSection(state, locale, actions) { dialog = it }
             trackingSection(state, actions) { dialog = it }
+            calendarSection(state, locale, actions) { dialog = it }
+            appearanceSection(state, actions)
             remindersSection(state, notificationsGranted, actions) { dialog = it }
             securitySection(state, actions)
             dataSection(actions)
