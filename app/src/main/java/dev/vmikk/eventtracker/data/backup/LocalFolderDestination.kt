@@ -10,6 +10,8 @@ import dev.vmikk.eventtracker.di.IoDispatcher
 import dev.vmikk.eventtracker.domain.backup.BACKUP_FILE_MIME
 import dev.vmikk.eventtracker.domain.backup.BackupDestination
 import dev.vmikk.eventtracker.domain.backup.BackupFile
+import dev.vmikk.eventtracker.domain.backup.DestinationException
+import dev.vmikk.eventtracker.domain.backup.DestinationProblem
 import dev.vmikk.eventtracker.domain.backup.FolderDestinationFactory
 import dev.vmikk.eventtracker.domain.backup.isBackupFileName
 import java.io.IOException
@@ -27,7 +29,35 @@ class LocalFolderDestination(
     private val resolver get() = context.contentResolver
     private val tree: Uri get() = treeUri.toUri()
 
-    override suspend fun list(): List<BackupFile> = withContext(io) {
+    override suspend fun list(): List<BackupFile> = withContext(io) { mapAccessLoss { listFiles() } }
+
+    override suspend fun write(name: String, bytes: ByteArray): BackupFile =
+        withContext(io) { mapAccessLoss { writeFile(name, bytes) } }
+
+    /**
+     * Turns failures caused by losing the folder (permission revoked, folder deleted/moved, storage gone) into
+     * [DestinationProblem.ACCESS_LOST] so the user is asked to choose the folder again; other errors pass through.
+     */
+    private inline fun <T> mapAccessLoss(block: () -> T): T = try {
+        block()
+    } catch (e: SecurityException) {
+        throw DestinationException(DestinationProblem.ACCESS_LOST, "No access to $treeUri", e)
+    } catch (e: Exception) {
+        if (!folderReachable()) throw DestinationException(DestinationProblem.ACCESS_LOST, "Folder gone: $treeUri", e)
+        throw e
+    }
+
+    /** Persisted write permission still held and the folder document still exists. */
+    private fun folderReachable(): Boolean = try {
+        val tree = tree
+        val permitted = resolver.persistedUriPermissions.any { it.uri == tree && it.isWritePermission }
+        val root = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+        permitted && resolver.query(root, PROJECTION, null, null, null)?.use { it.moveToFirst() } == true
+    } catch (_: Exception) {
+        false
+    }
+
+    private fun listFiles(): List<BackupFile> {
         val tree = tree
         val children = DocumentsContract.buildChildDocumentsUriUsingTree(
             tree,
@@ -42,10 +72,12 @@ class LocalFolderDestination(
                 if (file != null && isBackupFileName(file.name)) files += file
             }
         }
-        files.sortedWith(compareByDescending<BackupFile> { it.modifiedAt ?: Instant.MIN }.thenByDescending { it.name })
+        return files.sortedWith(
+            compareByDescending<BackupFile> { it.modifiedAt ?: Instant.MIN }.thenByDescending { it.name },
+        )
     }
 
-    override suspend fun write(name: String, bytes: ByteArray): BackupFile = withContext(io) {
+    private fun writeFile(name: String, bytes: ByteArray): BackupFile {
         val tree = tree
         val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
         val created = DocumentsContract.createDocument(resolver, parent, BACKUP_FILE_MIME, name)
@@ -57,7 +89,7 @@ class LocalFolderDestination(
             runCatching { DocumentsContract.deleteDocument(resolver, created) }.onFailure { /* best effort */ }
             throw e
         }
-        queryFile(created) ?: BackupFile(created.toString(), name, bytes.size.toLong(), null)
+        return queryFile(created) ?: BackupFile(created.toString(), name, bytes.size.toLong(), null)
     }
 
     override suspend fun read(file: BackupFile): ByteArray = withContext(io) {

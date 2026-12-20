@@ -45,8 +45,9 @@
     <string name="backup_change_folder">Change</string>
     <string name="backup_now">Back up now</string>
     <string name="backup_save_as">Save backup as file…</string>
-    <string name="backup_last">Last backup: %1$s</string>
-    <string name="backup_none_yet">No backup yet</string>
+    <string name="backup_folder_last">Last folder backup: %1$s</string>
+    <string name="backup_folder_never">Last folder backup: Never</string>
+    <string name="backup_no_target_hint">Connect Google Drive or choose a backup folder to back up.</string>
 
     <string name="backup_section_encryption">Encryption</string>
     <string name="backup_encrypt">Encrypt backups</string>

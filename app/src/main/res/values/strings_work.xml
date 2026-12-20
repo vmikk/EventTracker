@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_channel_name">Backup</string>
+    <string name="backup_channel_description">Problems with automatic backups</string>
+    <string name="backup_notification_title">Backup needs your attention</string>
+    <string name="backup_notification_drive_auth">Reconnect Google Drive to keep backing up.</string>
+    <string name="backup_notification_drive_not_configured">Google Drive isn\'t available in this build.</string>
+    <string name="backup_notification_drive_no_space">Your Google Drive storage is full.</string>
+    <string name="backup_notification_folder">The backup folder can\'t be reached. Choose it again.</string>
+    <string name="backup_notification_passphrase">Backups are paused: enter your backup passphrase again.</string>
+</resources>

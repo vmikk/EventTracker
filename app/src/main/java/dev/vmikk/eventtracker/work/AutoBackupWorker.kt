@@ -8,6 +8,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import dev.vmikk.eventtracker.domain.backup.BackupNotifier
 import dev.vmikk.eventtracker.domain.backup.BackupRunner
+import dev.vmikk.eventtracker.domain.backup.BackupTrigger
 
 /**
  * Scheduled backup: `runner.run(SCHEDULED)`.
@@ -22,7 +23,12 @@ class AutoBackupWorker @AssistedInject constructor(
     private val runner: BackupRunner,
     private val notifier: BackupNotifier,
 ) : CoroutineWorker(context, params) {
-    override suspend fun doWork(): Result = TODO("T4.4a")
+    override suspend fun doWork(): Result {
+        val result = runner.run(BackupTrigger.SCHEDULED)
+        val issue = result.issues.firstOrNull()
+        if (issue != null) notifier.showActionNeeded(issue) else notifier.clear()
+        return if (result.retryable && runAttemptCount < MAX_ATTEMPTS - 1) Result.retry() else Result.success()
+    }
 
     companion object {
         const val UNIQUE_NAME = "auto-backup"

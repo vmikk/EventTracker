@@ -144,6 +144,22 @@ class BackupViewModelTest {
     }
 
     @Test
+    fun `picking a folder clears a folder-unavailable issue but not a drive issue`() = runTest {
+        val lost =
+            FakeSettingsRepository(AppSettings(backupFolderUri = FOLDER, backupIssue = BackupIssue.FOLDER_UNAVAILABLE))
+        viewModel(lost).collected {
+            onFolderPicked(FOLDER)
+            assertNull(lost.settings.first().backupIssue)
+        }
+        val drive =
+            FakeSettingsRepository(AppSettings(backupFolderUri = FOLDER, backupIssue = BackupIssue.DRIVE_NO_SPACE))
+        viewModel(drive).collected {
+            onFolderPicked("content://new")
+            assertEquals(BackupIssue.DRIVE_NO_SPACE, drive.settings.first().backupIssue)
+        }
+    }
+
+    @Test
     fun `back up now runs the runner with MANUAL and reports all written`() = runTest {
         runner.result = written(BackupTarget.FOLDER)
         val vm = viewModel()

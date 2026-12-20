@@ -195,6 +195,7 @@ fun BackupContent(state: BackupUiState, actions: BackupActions, modifier: Modifi
             }
             LazyColumn(Modifier.fillMaxSize()) {
                 actionNeededItem(state, actions)
+                backUpNowItem(state, actions)
                 driveSection(state, actions)
                 autoBackupSection(state, actions)
                 folderSection(state, actions)
@@ -232,15 +233,22 @@ private fun LazyListScope.folderSection(state: BackupUiState, actions: BackupAct
             )
         }
     }
-    item {
-        Text(
-            text = state.lastBackupAt?.let { stringResource(R.string.backup_last, formatDateTime(it, state.zone)) }
-                ?: stringResource(R.string.backup_none_yet),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-        )
+    if (state.hasFolder) {
+        item {
+            Text(
+                text = state.lastBackupAt?.let {
+                    stringResource(R.string.backup_folder_last, formatDateTime(it, state.zone))
+                } ?: stringResource(R.string.backup_folder_never),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+        }
     }
+}
+
+/** Top-of-screen actions: back up to every configured target now, or save one backup as a file. */
+private fun LazyListScope.backUpNowItem(state: BackupUiState, actions: BackupActions) {
     item {
         FlowRow(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -252,6 +260,16 @@ private fun LazyListScope.folderSection(state: BackupUiState, actions: BackupAct
             OutlinedButton(onClick = actions.onSaveAsFile, enabled = !state.busy) {
                 Text(stringResource(R.string.backup_save_as))
             }
+        }
+    }
+    if (!state.hasFolder && !state.drive.connected) {
+        item {
+            Text(
+                text = stringResource(R.string.backup_no_target_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
         }
     }
 }

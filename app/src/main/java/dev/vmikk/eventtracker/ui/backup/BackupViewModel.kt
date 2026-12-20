@@ -149,13 +149,18 @@ class BackupViewModel @Inject constructor(
 
     // ---- folder & backing up ----
 
-    /** Persists access to the new folder, releases the old one, remembers the new one and lists its backups. */
+    /**
+     * Persists access to the new folder, releases the old one, remembers the new one and lists its backups.
+     * A pending FOLDER_UNAVAILABLE issue is cleared: picking a folder is exactly what it asks for.
+     */
     fun onFolderPicked(uri: String) = launchBusy {
-        val old = settingsRepository.settings.first().backupFolderUri
+        val current = settingsRepository.settings.first()
+        val old = current.backupFolderUri
         val result = attempt {
             documentStore.persistFolderAccess(uri)
             if (old != null && old != uri) documentStore.releaseFolderAccess(old)
             settingsRepository.setBackupFolderUri(uri)
+            if (current.backupIssue == BackupIssue.FOLDER_UNAVAILABLE) settingsRepository.setBackupIssue(null)
         }
         if (result.isFailure) {
             showMessage(BackupMessage.Failed)

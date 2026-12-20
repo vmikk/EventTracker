@@ -1,6 +1,7 @@
 package dev.vmikk.eventtracker.domain.backup
 
 import java.time.Instant
+import java.time.YearMonth
 import java.time.ZoneId
 
 /** How many backups a destination keeps (brief §7.2: last 10 daily + 1 per month for the last 12 months). */
@@ -29,4 +30,21 @@ fun selectBackupsToDelete(
     now: Instant,
     zone: ZoneId,
     policy: RetentionPolicy = RetentionPolicy(),
-): List<BackupFile> = TODO("T4.3")
+): List<BackupFile> {
+    val order = compareBy<Pair<BackupFile, Instant>>({ it.second }, { it.first.name })
+    val candidates = files.filter { isBackupFileName(it.name) }
+    val known = candidates.mapNotNull { file -> file.madeAt(zone)?.let { file to it } }.sortedWith(order)
+    if (known.isEmpty()) return emptyList()
+
+    val keepDates = known.map { it.second.atZone(zone).toLocalDate() }.distinct().takeLast(policy.keepDays).toSet()
+    val nowMonth = YearMonth.from(now.atZone(zone))
+    val oldestMonth = nowMonth.minusMonths(policy.keepMonths.toLong() - 1)
+    val keepIds = mutableSetOf<BackupFile>()
+    known.groupBy { YearMonth.from(it.second.atZone(zone)) }.forEach { (month, inMonth) ->
+        if (month >= oldestMonth && month <= nowMonth) keepIds += inMonth.last().first
+    }
+    keepIds += known.last().first
+    return known.filter { (file, time) ->
+        time <= now && file !in keepIds && time.atZone(zone).toLocalDate() !in keepDates
+    }.map { it.first }
+}
