@@ -1,7 +1,26 @@
 package dev.vmikk.eventtracker
 
 import android.app.Application
+import androidx.hilt.work.HiltWorkerFactory
+import androidx.work.Configuration
 import dagger.hilt.android.HiltAndroidApp
+import dev.vmikk.eventtracker.work.AutoBackupSync
+import javax.inject.Inject
 
 @HiltAndroidApp
-class TrackerApplication : Application()
+class TrackerApplication :
+    Application(),
+    Configuration.Provider {
+    @Inject lateinit var workerFactory: HiltWorkerFactory
+
+    @Inject lateinit var autoBackupSync: AutoBackupSync
+
+    /** WorkManager is initialized on demand with Hilt's factory (the default initializer is removed in the manifest). */
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
+
+    override fun onCreate() {
+        super.onCreate()
+        autoBackupSync.start()
+    }
+}

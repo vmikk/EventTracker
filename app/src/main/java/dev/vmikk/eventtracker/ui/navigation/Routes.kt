@@ -32,9 +32,12 @@ data class TypeStatsRoute(
     val endEpochDay: Long,
 )
 
-/** Backup & restore: local folder backups, encryption passphrase, restore/import from a file. */
+/** Backup & restore: Google Drive + local folder backups, auto backup, encryption, restore/import from a file. */
 @Serializable
 data object BackupRoute
+
+/** Deep link to [BackupRoute] (used by the "Backup — action needed" notification via an explicit ACTION_VIEW intent). */
+const val BACKUP_DEEP_LINK = "eventtracker://backup"
 
 /** Export to JSON / CSV / TSV for a date range. */
 @Serializable

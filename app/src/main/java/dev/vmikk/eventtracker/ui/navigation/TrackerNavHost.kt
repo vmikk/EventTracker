@@ -5,6 +5,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.navDeepLink
 import dev.vmikk.eventtracker.ui.backup.BackupScreen
 import dev.vmikk.eventtracker.ui.calendar.CalendarScreen
 import dev.vmikk.eventtracker.ui.export.ExportScreen
@@ -51,7 +52,9 @@ fun TrackerNavHost(navController: NavHostController, modifier: Modifier = Modifi
                 onOpenExport = { navController.navigate(ExportRoute) },
             )
         }
-        composable<BackupRoute> { BackupScreen(onBack = { navController.popBackStack() }) }
+        composable<BackupRoute>(deepLinks = listOf(navDeepLink<BackupRoute>(basePath = BACKUP_DEEP_LINK))) {
+            BackupScreen(onBack = { navController.popBackStack() })
+        }
         composable<ExportRoute> { ExportScreen(onBack = { navController.popBackStack() }) }
         composable<EventTypesRoute> {
             EventTypesScreen(

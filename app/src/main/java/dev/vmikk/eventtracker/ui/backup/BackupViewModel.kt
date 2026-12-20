@@ -14,6 +14,7 @@ import dev.vmikk.eventtracker.domain.backup.OpenedBackup
 import dev.vmikk.eventtracker.domain.backup.PassphraseStore
 import dev.vmikk.eventtracker.domain.backup.RestoreMode
 import dev.vmikk.eventtracker.domain.backup.backupFileName
+import dev.vmikk.eventtracker.domain.backup.madeAt
 import dev.vmikk.eventtracker.domain.repository.SettingsRepository
 import java.time.Clock
 import java.time.Instant
@@ -318,7 +319,7 @@ class BackupViewModel @Inject constructor(
 
     private suspend fun listBackups(destination: BackupDestination): List<BackupItem> {
         val zone = clock.zone
-        return destination.list().map { BackupItem(it, it.modifiedAt ?: parseBackupFileTime(it.name, zone)) }
+        return destination.list().map { BackupItem(it, it.madeAt(zone)) }
     }
 
     private fun showMessage(message: BackupMessage) = local.update { it.copy(message = message) }

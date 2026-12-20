@@ -319,6 +319,10 @@ private fun backupMessageText(message: BackupMessage): String = when (message) {
 
     BackupMessage.Failed -> stringResource(R.string.backup_message_failed)
 
+    // Placeholder until T4.4 adds proper texts.
+    is BackupMessage.DriveConnected, BackupMessage.DriveDisconnected, is BackupMessage.BackupRun ->
+        stringResource(R.string.backup_message_saved)
+
     is BackupMessage.Restored -> {
         val s = message.summary
         val base = stringResource(

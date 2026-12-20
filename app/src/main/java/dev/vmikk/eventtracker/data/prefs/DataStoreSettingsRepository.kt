@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import dev.vmikk.eventtracker.domain.backup.BackupIssue
 import dev.vmikk.eventtracker.domain.model.AppSettings
 import dev.vmikk.eventtracker.domain.model.BackupFrequency
 import dev.vmikk.eventtracker.domain.model.ThemeMode
@@ -59,6 +60,18 @@ class DataStoreSettingsRepository @Inject constructor(
         if (uri == null) it.remove(Keys.BACKUP_FOLDER_URI) else it[Keys.BACKUP_FOLDER_URI] = uri
     }
 
+    override suspend fun setDriveAccount(email: String?) = edit {
+        if (email == null) it.remove(Keys.DRIVE_ACCOUNT) else it[Keys.DRIVE_ACCOUNT] = email
+    }
+
+    override suspend fun setLastDriveBackupAt(epochMillis: Long?) = edit {
+        if (epochMillis == null) it.remove(Keys.LAST_DRIVE_BACKUP) else it[Keys.LAST_DRIVE_BACKUP] = epochMillis
+    }
+
+    override suspend fun setBackupIssue(issue: BackupIssue?) = edit {
+        if (issue == null) it.remove(Keys.BACKUP_ISSUE) else it[Keys.BACKUP_ISSUE] = issue.name
+    }
+
     override suspend fun setReminderTime(time: LocalTime?) = edit {
         if (time == null) it.remove(Keys.REMINDER_MINUTE) else it[Keys.REMINDER_MINUTE] = time.toSecondOfDay() / 60
     }
@@ -80,6 +93,9 @@ class DataStoreSettingsRepository @Inject constructor(
         val BACKUP_FREQUENCY = stringPreferencesKey("backup_frequency")
         val LAST_BACKUP_SUCCESS = longPreferencesKey("last_backup_success_at")
         val BACKUP_FOLDER_URI = stringPreferencesKey("backup_folder_uri")
+        val DRIVE_ACCOUNT = stringPreferencesKey("drive_account")
+        val LAST_DRIVE_BACKUP = longPreferencesKey("last_drive_backup_at")
+        val BACKUP_ISSUE = stringPreferencesKey("backup_issue")
         val REMINDER_MINUTE = intPreferencesKey("reminder_minute_of_day")
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val APP_LOCK = booleanPreferencesKey("app_lock_enabled")
@@ -97,6 +113,9 @@ class DataStoreSettingsRepository @Inject constructor(
             backupFrequency = enumOrDefault(this[Keys.BACKUP_FREQUENCY], defaults.backupFrequency),
             lastBackupSuccessAt = this[Keys.LAST_BACKUP_SUCCESS],
             backupFolderUri = this[Keys.BACKUP_FOLDER_URI],
+            driveAccount = this[Keys.DRIVE_ACCOUNT],
+            lastDriveBackupAt = this[Keys.LAST_DRIVE_BACKUP],
+            backupIssue = this[Keys.BACKUP_ISSUE]?.let { n -> BackupIssue.entries.firstOrNull { it.name == n } },
             reminderTime = this[Keys.REMINDER_MINUTE]
                 ?.takeIf { it in 0 until MINUTES_PER_DAY }
                 ?.let { LocalTime.of(it / 60, it % 60) },

@@ -1,5 +1,6 @@
 package dev.vmikk.eventtracker.testing
 
+import dev.vmikk.eventtracker.domain.backup.BackupIssue
 import dev.vmikk.eventtracker.domain.model.AppSettings
 import dev.vmikk.eventtracker.domain.model.BackupFrequency
 import dev.vmikk.eventtracker.domain.model.ThemeMode
@@ -26,6 +27,10 @@ class FakeSettingsRepository(initial: AppSettings = AppSettings()) : SettingsRep
     override suspend fun setLastBackupSuccessAt(epochMillis: Long?) =
         state.update { it.copy(lastBackupSuccessAt = epochMillis) }
     override suspend fun setBackupFolderUri(uri: String?) = state.update { it.copy(backupFolderUri = uri) }
+    override suspend fun setDriveAccount(email: String?) = state.update { it.copy(driveAccount = email) }
+    override suspend fun setLastDriveBackupAt(epochMillis: Long?) =
+        state.update { it.copy(lastDriveBackupAt = epochMillis) }
+    override suspend fun setBackupIssue(issue: BackupIssue?) = state.update { it.copy(backupIssue = issue) }
     override suspend fun setReminderTime(time: LocalTime?) = state.update { it.copy(reminderTime = time) }
     override suspend fun setOnboardingDone(done: Boolean) = state.update { it.copy(onboardingDone = done) }
     override suspend fun setAppLockEnabled(enabled: Boolean) = state.update { it.copy(appLockEnabled = enabled) }

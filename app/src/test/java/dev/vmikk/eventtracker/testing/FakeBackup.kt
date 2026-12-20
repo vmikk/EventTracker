@@ -4,10 +4,17 @@ import dev.vmikk.eventtracker.domain.backup.BackupDestination
 import dev.vmikk.eventtracker.domain.backup.BackupDocument
 import dev.vmikk.eventtracker.domain.backup.BackupException
 import dev.vmikk.eventtracker.domain.backup.BackupFile
+import dev.vmikk.eventtracker.domain.backup.BackupIssue
+import dev.vmikk.eventtracker.domain.backup.BackupNotifier
 import dev.vmikk.eventtracker.domain.backup.BackupPreview
 import dev.vmikk.eventtracker.domain.backup.BackupProblem
+import dev.vmikk.eventtracker.domain.backup.BackupRunResult
+import dev.vmikk.eventtracker.domain.backup.BackupRunner
 import dev.vmikk.eventtracker.domain.backup.BackupService
+import dev.vmikk.eventtracker.domain.backup.BackupTrigger
 import dev.vmikk.eventtracker.domain.backup.DocumentStore
+import dev.vmikk.eventtracker.domain.backup.DriveConnectResult
+import dev.vmikk.eventtracker.domain.backup.DriveConnector
 import dev.vmikk.eventtracker.domain.backup.FolderDestinationFactory
 import dev.vmikk.eventtracker.domain.backup.OpenedBackup
 import dev.vmikk.eventtracker.domain.backup.PassphraseStore
@@ -139,26 +146,38 @@ class FakeDocumentStore(private val log: CallLog = CallLog()) : DocumentStore {
     }
 }
 
-class FakeBackupDestination(private val log: CallLog = CallLog()) : BackupDestination {
+/**
+ * In-memory [BackupDestination]. [writeFailure]/[listFailure]/[deleteFailure] (e.g. a [DestinationException]) take
+ * precedence over the boolean switches. Deletions are recorded in [deleted]. [label] prefixes log entries
+ * ("write:<name>" by default, "<label>-write:<name>" when set) so tests with two destinations can tell them apart.
+ */
+class FakeBackupDestination(private val log: CallLog = CallLog(), private val label: String? = null) :
+    BackupDestination {
     val files = mutableListOf<BackupFile>()
     val contents = mutableMapOf<String, ByteArray>()
+    val deleted = mutableListOf<BackupFile>()
     var failWrites = false
     var failList = false
+    var writeFailure: Exception? = null
+    var listFailure: Exception? = null
+    var deleteFailure: Exception? = null
 
-    fun add(name: String, content: String, modifiedAt: Instant? = null) {
-        val file = BackupFile("doc:$name", name, content.length.toLong(), modifiedAt)
+    fun add(name: String, content: String, modifiedAt: Instant? = null, deviceName: String? = null) {
+        val file = BackupFile("doc:$name", name, content.length.toLong(), modifiedAt, deviceName)
         files += file
         contents[file.id] = content.toByteArray()
     }
 
     override suspend fun list(): List<BackupFile> {
+        listFailure?.let { throw it }
         if (failList) throw IOException("list failed")
         return files.toList()
     }
 
     override suspend fun write(name: String, bytes: ByteArray): BackupFile {
+        writeFailure?.let { throw it }
         if (failWrites) throw IOException("write failed")
-        log.add("write:$name")
+        log.add(if (label == null) "write:$name" else "$label-write:$name")
         val file = BackupFile("doc:$name", name, bytes.size.toLong(), null)
         files.add(0, file)
         contents[file.id] = bytes
@@ -168,7 +187,9 @@ class FakeBackupDestination(private val log: CallLog = CallLog()) : BackupDestin
     override suspend fun read(file: BackupFile): ByteArray = contents[file.id] ?: throw IOException("missing")
 
     override suspend fun delete(file: BackupFile) {
+        deleteFailure?.let { throw it }
         files.remove(file)
+        deleted += file
     }
 }
 
@@ -179,5 +200,65 @@ class FakeFolderDestinationFactory(val destination: FakeBackupDestination = Fake
     override fun forFolder(treeUri: String): BackupDestination {
         requestedFolders += treeUri
         return destination
+    }
+}
+
+/**
+ * Scriptable [DriveConnector]. [connectResult] is returned by [connect]; [finishResult] by [finishConnect]. A
+ * [DriveConnectResult.Connected] result also stores the account in [settings] (like the real connector);
+ * [disconnect] clears it. [destination] is what [destination] returns.
+ */
+class FakeDriveConnector(
+    private val settings: FakeSettingsRepository,
+    val destination: FakeBackupDestination = FakeBackupDestination(label = "drive"),
+) : DriveConnector {
+    var connectResult: DriveConnectResult = DriveConnectResult.Connected("me@example.com")
+    var finishResult: DriveConnectResult = DriveConnectResult.Connected("me@example.com")
+    val consentResults = mutableListOf<Any?>()
+    var disconnects = 0
+
+    override suspend fun connect(): DriveConnectResult = store(connectResult)
+
+    override suspend fun finishConnect(consentResult: Any?): DriveConnectResult {
+        consentResults += consentResult
+        return store(finishResult)
+    }
+
+    override suspend fun disconnect() {
+        disconnects++
+        settings.setDriveAccount(null)
+        settings.setLastDriveBackupAt(null)
+    }
+
+    override fun destination(): BackupDestination = destination
+
+    private suspend fun store(result: DriveConnectResult): DriveConnectResult {
+        if (result is DriveConnectResult.Connected) settings.setDriveAccount(result.account)
+        return result
+    }
+}
+
+/** [BackupRunner] returning [result] (default: nothing configured) and recording triggers in [triggers] and [log]. */
+class FakeBackupRunner(private val log: CallLog = CallLog()) : BackupRunner {
+    var result: BackupRunResult = BackupRunResult(at = Instant.parse("2026-12-20T10:00:00Z"), outcomes = emptyMap())
+    val triggers = mutableListOf<BackupTrigger>()
+
+    override suspend fun run(trigger: BackupTrigger): BackupRunResult {
+        triggers += trigger
+        log.add("run:$trigger")
+        return result
+    }
+}
+
+class FakeBackupNotifier : BackupNotifier {
+    val shown = mutableListOf<BackupIssue>()
+    var clears = 0
+
+    override fun showActionNeeded(issue: BackupIssue) {
+        shown += issue
+    }
+
+    override fun clear() {
+        clears++
     }
 }

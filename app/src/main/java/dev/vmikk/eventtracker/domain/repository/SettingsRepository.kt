@@ -1,5 +1,6 @@
 package dev.vmikk.eventtracker.domain.repository
 
+import dev.vmikk.eventtracker.domain.backup.BackupIssue
 import dev.vmikk.eventtracker.domain.model.AppSettings
 import dev.vmikk.eventtracker.domain.model.BackupFrequency
 import dev.vmikk.eventtracker.domain.model.ThemeMode
@@ -23,6 +24,9 @@ interface SettingsRepository {
     suspend fun setBackupFrequency(frequency: BackupFrequency)
     suspend fun setLastBackupSuccessAt(epochMillis: Long?)
     suspend fun setBackupFolderUri(uri: String?)
+    suspend fun setDriveAccount(email: String?)
+    suspend fun setLastDriveBackupAt(epochMillis: Long?)
+    suspend fun setBackupIssue(issue: BackupIssue?)
 
     /** `null` = reminders off. */
     suspend fun setReminderTime(time: LocalTime?)
