@@ -75,15 +75,40 @@ class TodayWidgetStateTest {
     }
 
     @Test
-    fun `size bucket decides the chip count`() {
-        assertEquals(2, WidgetSizeBucket.forSize(DpSize(110.dp, 40.dp)).maxChips)
-        assertEquals(2, WidgetSizeBucket.forSize(DpSize(100.dp, 30.dp)).maxChips)
-        assertEquals(4, WidgetSizeBucket.forSize(DpSize(110.dp, 110.dp)).maxChips) // 2×2 cells: header + 4
-        assertEquals(WidgetSizeBucket.SQUARE, WidgetSizeBucket.forSize(DpSize(170.dp, 130.dp)))
-        assertEquals(6, WidgetSizeBucket.forSize(DpSize(180.dp, 110.dp)).maxChips)
-        assertEquals(8, WidgetSizeBucket.forSize(DpSize(250.dp, 110.dp)).maxChips)
-        assertEquals(8, WidgetSizeBucket.forSize(DpSize(320.dp, 300.dp)).maxChips)
-        assertEquals(2, WidgetSizeBucket.forSize(DpSize(320.dp, 60.dp)).maxChips)
-        assertEquals(MAX_TYPES, WidgetSizeBucket.entries.maxOf { it.maxChips })
+    fun `a wide one-row widget gets more columns, more still without names`() {
+        val narrow = WidgetLayout.forSize(DpSize(110.dp, 60.dp), showText = true)
+        assertEquals(2, narrow.columns)
+        assertEquals(1, narrow.rows)
+        assertFalse(narrow.showHeader)
+
+        val wide = WidgetLayout.forSize(DpSize(320.dp, 60.dp), showText = true)
+        assertEquals(1, wide.rows)
+        assertEquals(6, wide.maxChips) // (320 - 12) / 48
+        assertEquals(7, WidgetLayout.forSize(DpSize(320.dp, 60.dp), showText = false).maxChips) // / 40
+    }
+
+    @Test
+    fun `tall widgets get the date header and more rows, capped at MAX_TYPES`() {
+        val medium = WidgetLayout.forSize(DpSize(180.dp, 120.dp), showText = true)
+        assertTrue(medium.showHeader)
+        assertEquals(3, medium.columns)
+        assertEquals(1, medium.rows) // 120 - 12 - 22 = 86 -> one 44 dp row
+        val large = WidgetLayout.forSize(DpSize(277.dp, 210.dp), showText = true)
+        assertEquals(5, large.columns)
+        assertEquals(2, large.rows) // more would fit, but 2 rows of 5 already exceed MAX_TYPES
+        assertEquals(MAX_TYPES, large.maxChips)
+        assertFalse(WidgetLayout.forSize(DpSize(277.dp, 210.dp), showText = false).showHeader)
+        assertEquals(MAX_TYPES, WidgetLayout.forSize(DpSize(600.dp, 600.dp), showText = false).maxChips)
+    }
+
+    @Test
+    fun `rows of a sparse grid are capped instead of stretching`() {
+        val large = WidgetLayout.forSize(DpSize(277.dp, 210.dp), showText = true)
+        assertEquals(WidgetLayout.MAX_CHIP_HEIGHT, large.rowHeight(1))
+        // Few chips share the width: 3 types on a 5-column widget use 3 columns, 7 use 5 + 2.
+        assertEquals(3, large.columnsFor(3))
+        assertEquals(5, large.columnsFor(7))
+        assertEquals(1, large.columnsFor(0))
+        assertEquals(1, WidgetLayout.forSize(DpSize(10.dp, 10.dp), showText = true).maxChips) // never 0
     }
 }

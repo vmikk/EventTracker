@@ -2,6 +2,7 @@ package dev.vmikk.eventtracker.widget.config
 
 import android.appwidget.AppWidgetManager
 import androidx.lifecycle.SavedStateHandle
+import dev.vmikk.eventtracker.domain.widget.WidgetConfig
 import dev.vmikk.eventtracker.domain.widget.WidgetConfigRepository
 import dev.vmikk.eventtracker.testing.FakeTrackerStore
 import dev.vmikk.eventtracker.testing.MainDispatcherRule
@@ -19,15 +20,20 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-private class InMemoryWidgetConfig(initial: Map<Int, List<String>?> = emptyMap()) : WidgetConfigRepository {
-    val data = MutableStateFlow(initial)
+private class InMemoryWidgetConfig(initial: Map<Int, List<String>?> = emptyMap(), showText: Boolean = true) :
+    WidgetConfigRepository {
+    val data = MutableStateFlow(initial.mapValues { WidgetConfig(it.value, showText) })
+
+    /** Type ids of every write (`null` = automatic), in order. */
     val writes = mutableListOf<Pair<Int, List<String>?>>()
+    val configWrites = mutableListOf<WidgetConfig>()
 
-    override fun observeTypeIds(appWidgetId: Int): Flow<List<String>?> = data.map { it[appWidgetId] }
+    override fun observe(appWidgetId: Int): Flow<WidgetConfig> = data.map { it[appWidgetId] ?: WidgetConfig() }
 
-    override suspend fun setTypeIds(appWidgetId: Int, typeIds: List<String>?) {
-        writes += appWidgetId to typeIds
-        data.update { it + (appWidgetId to typeIds?.takeIf { ids -> ids.isNotEmpty() }) }
+    override suspend fun set(appWidgetId: Int, config: WidgetConfig) {
+        writes += appWidgetId to config.typeIds
+        configWrites += config
+        data.update { it + (appWidgetId to config.copy(typeIds = config.typeIds?.takeIf { ids -> ids.isNotEmpty() })) }
     }
 
     override suspend fun remove(appWidgetIds: Collection<Int>) = data.update { it - appWidgetIds.toSet() }
@@ -53,15 +59,17 @@ class WidgetConfigViewModelTest {
         val state = vm(InMemoryWidgetConfig()).uiState.value
         assertFalse(state.loading)
         assertFalse(state.chooseMode)
-        assertTrue(state.checkedIds.isEmpty())
+        assertTrue(state.chosenIds.isEmpty())
         assertEquals(listOf("a", "b", "c"), state.types.orEmpty().map { it.id })
     }
 
     @Test
-    fun savedListStartsInChooseMode() {
+    fun savedListStartsInChooseModeKeepingItsOrder() {
         val state = vm(InMemoryWidgetConfig(mapOf(WIDGET_ID to listOf("c", "a")))).uiState.value
         assertTrue(state.chooseMode)
-        assertEquals(listOf("a", "c"), state.selectedIdsInOrder)
+        assertEquals(listOf("c", "a"), state.selectedIdsInOrder)
+        assertEquals(listOf("c", "a"), state.chosenTypes.map { it.id })
+        assertEquals(listOf("b"), state.otherTypes.map { it.id })
     }
 
     @Test
@@ -75,14 +83,53 @@ class WidgetConfigViewModelTest {
     }
 
     @Test
-    fun toggleThenSaveWritesUserOrder() {
+    fun checkingAppendsSoSaveWritesTapOrder() {
         val config = InMemoryWidgetConfig()
         val vm = vm(config)
         vm.onChooseSelected()
         vm.onTypeToggled("c")
         vm.onTypeToggled("a")
         vm.onSave()
-        assertEquals(listOf(WIDGET_ID to listOf("a", "c")), config.writes)
+        assertEquals(listOf(WIDGET_ID to listOf("c", "a")), config.writes)
+    }
+
+    @Test
+    fun moveReordersTheChosenTypesAndSaveWritesThatOrder() {
+        val config = InMemoryWidgetConfig(mapOf(WIDGET_ID to listOf("a", "b", "c")))
+        val vm = vm(config)
+        vm.onMove(2, 0)
+        assertEquals(listOf("c", "a", "b"), vm.uiState.value.selectedIdsInOrder)
+        vm.onMove(0, 1)
+        assertEquals(listOf("a", "c", "b"), vm.uiState.value.selectedIdsInOrder)
+        vm.onMove(0, 5) // out of range: ignored
+        vm.onSave()
+        assertEquals(listOf(WIDGET_ID to listOf("a", "c", "b")), config.writes)
+    }
+
+    @Test
+    fun uncheckAndRecheckMovesTheTypeToTheEnd() {
+        val vm = vm(InMemoryWidgetConfig(mapOf(WIDGET_ID to listOf("a", "b", "c"))))
+        vm.onTypeToggled("a")
+        assertEquals(listOf("a"), vm.uiState.value.otherTypes.map { it.id })
+        vm.onTypeToggled("a")
+        assertEquals(listOf("b", "c", "a"), vm.uiState.value.selectedIdsInOrder)
+    }
+
+    @Test
+    fun showTextStartsFromTheSavedConfigAndIsSavedInBothModes() {
+        val config = InMemoryWidgetConfig(mapOf(WIDGET_ID to listOf("a")), showText = false)
+        val vm = vm(config)
+        assertFalse(vm.uiState.value.showText)
+        vm.onShowTextChanged(true)
+        vm.onSave()
+        assertEquals(WidgetConfig(listOf("a"), showText = true), config.configWrites.single())
+
+        val automatic = InMemoryWidgetConfig()
+        val vm2 = vm(automatic)
+        assertTrue(vm2.uiState.value.showText)
+        vm2.onShowTextChanged(false)
+        vm2.onSave()
+        assertEquals(WidgetConfig(null, showText = false), automatic.configWrites.single())
     }
 
     @Test

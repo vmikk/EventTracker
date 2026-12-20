@@ -29,6 +29,7 @@ import java.util.Locale
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 
 /** Hilt access for the widget classes, which are not created by Hilt. */
 @EntryPoint
@@ -70,7 +71,8 @@ internal class ContextWidgetText(private val context: Context) : WidgetText {
  * The day is read once per render; [WidgetSync] and midnight work re-render it after a date change.
  */
 class TodayWidget : GlanceAppWidget() {
-    override val sizeMode: SizeMode = SizeMode.Responsive(WidgetSizeBucket.entries.map { it.size }.toSet())
+    // Exact: the grid is computed from the real size (more columns when the widget is widened).
+    override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val entryPoint = EntryPointAccessors.fromApplication(
@@ -84,11 +86,13 @@ class TodayWidget : GlanceAppWidget() {
         val formatter = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, DATE_SKELETON), locale)
         val text = ContextWidgetText(context)
         provideContent {
-            val typesFlow = remember { shownTypes(entryPoint.widgetConfig(), logger, appWidgetId, day) }
-            val types by typesFlow.collectAsState(initial = null)
-            val state = remember(types) { TodayWidgetState.from(day, types, formatter, text) }
+            val contentFlow = remember { shownContent(entryPoint.widgetConfig(), logger, appWidgetId, day) }
+            val shown by contentFlow.collectAsState(initial = null)
+            val state = remember(shown) {
+                TodayWidgetState.from(day, shown?.types, formatter, text, showText = shown?.showText ?: true)
+            }
             GlanceTheme {
-                TodayWidgetContent(state, WidgetSizeBucket.forSize(LocalSize.current))
+                TodayWidgetContent(state, WidgetLayout.forSize(LocalSize.current, state.showText))
             }
         }
     }
@@ -105,15 +109,24 @@ class TodayWidget : GlanceAppWidget() {
     }
 }
 
-/** Types one widget shows on [day]: its chosen ids, or the first quick types when it is automatic (`null`). */
+/** What one widget shows: its types on the day and whether text (date, names) is drawn. */
+internal data class ShownContent(val types: List<QuickType>, val showText: Boolean)
+
+/** [ShownContent] of one widget on [day]: its chosen ids, or the first quick types when it is automatic. */
 @OptIn(ExperimentalCoroutinesApi::class)
-internal fun shownTypes(
+internal fun shownContent(
     config: WidgetConfigRepository,
     logger: QuickLogger,
     appWidgetId: Int,
     day: LocalDate,
-): Flow<List<QuickType>> = config.observeTypeIds(appWidgetId).flatMapLatest { ids ->
-    if (ids.isNullOrEmpty()) logger.observeQuickTypes(day, MAX_TYPES) else logger.observeTypes(day, ids, MAX_TYPES)
+): Flow<ShownContent> = config.observe(appWidgetId).flatMapLatest { cfg ->
+    val ids = cfg.typeIds
+    val types = if (ids.isNullOrEmpty()) {
+        logger.observeQuickTypes(day, MAX_TYPES)
+    } else {
+        logger.observeTypes(day, ids, MAX_TYPES)
+    }
+    types.map { ShownContent(it, cfg.showText) }
 }
 
 /** Taps the rendered type: cycles its state on the rendered day, then re-renders. */

@@ -21,6 +21,7 @@ import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.semantics.contentDescription
@@ -41,9 +42,9 @@ internal object CycleParams {
     fun of(typeId: String, epochDay: Long): ActionParameters = actionParametersOf(typeKey to typeId, dayKey to epochDay)
 }
 
-/** Stateless widget layout: date header (opens the app), chip grid sized by [bucket], or an empty state. */
+/** Stateless widget layout: date header (opens the app), chip grid sized by [layout], or an empty state. */
 @Composable
-fun TodayWidgetContent(state: TodayWidgetState, bucket: WidgetSizeBucket, modifier: GlanceModifier = GlanceModifier) {
+fun TodayWidgetContent(state: TodayWidgetState, layout: WidgetLayout, modifier: GlanceModifier = GlanceModifier) {
     val openApp = actionStartActivity<MainActivity>()
     Column(
         modifier = modifier
@@ -51,7 +52,7 @@ fun TodayWidgetContent(state: TodayWidgetState, bucket: WidgetSizeBucket, modifi
             .background(GlanceTheme.colors.widgetBackground)
             .padding(6.dp),
     ) {
-        if (bucket.showHeader) {
+        if (layout.showHeader) {
             Text(
                 text = state.dateLabel,
                 style = TextStyle(
@@ -77,28 +78,37 @@ fun TodayWidgetContent(state: TodayWidgetState, bucket: WidgetSizeBucket, modifi
                 )
             }
 
-            else -> ChipGrid(state, bucket)
+            else -> ChipGrid(state, layout)
         }
     }
 }
 
 @Composable
-private fun ChipGrid(state: TodayWidgetState, bucket: WidgetSizeBucket) {
-    val rows = state.chips.take(bucket.maxChips).chunked(bucket.columns)
-    Column(GlanceModifier.fillMaxSize()) {
-        rows.forEach { row ->
-            Row(GlanceModifier.fillMaxWidth().defaultWeight()) {
+private fun ChipGrid(state: TodayWidgetState, layout: WidgetLayout) {
+    val chips = state.chips.take(layout.maxChips)
+    val rowHeight = layout.rowHeight(chips.size)
+    val columns = layout.columnsFor(chips.size)
+    // Rows have a capped height and the grid is centred, so a few chips don't stretch to the full widget height.
+    Column(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+        chips.chunked(columns).forEach { row ->
+            Row(GlanceModifier.fillMaxWidth().height(rowHeight)) {
                 row.forEach { chip ->
-                    Chip(chip, state.epochDay, stacked = bucket.columns > 2, modifier = GlanceModifier.defaultWeight())
+                    Chip(
+                        chip,
+                        state.epochDay,
+                        stacked = layout.stacked,
+                        showText = state.showText,
+                        modifier = GlanceModifier.defaultWeight(),
+                    )
                 }
-                repeat(bucket.columns - row.size) { Spacer(GlanceModifier.defaultWeight()) }
+                repeat(columns - row.size) { Spacer(GlanceModifier.defaultWeight()) }
             }
         }
     }
 }
 
 @Composable
-private fun Chip(chip: WidgetChip, epochDay: Long, stacked: Boolean, modifier: GlanceModifier) {
+private fun Chip(chip: WidgetChip, epochDay: Long, stacked: Boolean, showText: Boolean, modifier: GlanceModifier) {
     val colors = GlanceTheme.colors
     val (background, foreground) = when (chip.state) {
         EntryState.HAPPENED -> colors.primaryContainer to colors.onPrimaryContainer
@@ -121,7 +131,12 @@ private fun Chip(chip: WidgetChip, epochDay: Long, stacked: Boolean, modifier: G
                 .clickable(actionRunCallback<CycleTypeAction>(CycleParams.of(chip.typeId, epochDay))),
             contentAlignment = Alignment.Center,
         ) {
-            if (stacked) {
+            if (!showText) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TypeIcon(chip, large = true)
+                    Marker(chip, foreground)
+                }
+            } else if (stacked) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = GlanceModifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         TypeIcon(chip)
@@ -142,14 +157,13 @@ private fun Chip(chip: WidgetChip, epochDay: Long, stacked: Boolean, modifier: G
 }
 
 @Composable
-private fun TypeIcon(chip: WidgetChip) {
+private fun TypeIcon(chip: WidgetChip, large: Boolean = false) {
     if (!chip.emoji.isNullOrBlank()) {
-        Text(chip.emoji, style = TextStyle(fontSize = 16.sp), maxLines = 1)
+        Text(chip.emoji, style = TextStyle(fontSize = if (large) 22.sp else 16.sp), maxLines = 1)
     } else {
-        Box(GlanceModifier.size(20.dp), contentAlignment = Alignment.Center) {
-            Box(
-                GlanceModifier.size(12.dp).background(ColorProvider(Color(chip.color))).cornerRadius(6.dp),
-            ) {}
+        val dot = if (large) 18.dp else 12.dp
+        Box(GlanceModifier.size(if (large) 28.dp else 20.dp), contentAlignment = Alignment.Center) {
+            Box(GlanceModifier.size(dot).background(ColorProvider(Color(chip.color))).cornerRadius(dot / 2)) {}
         }
     }
 }
