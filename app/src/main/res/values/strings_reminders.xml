@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reminder_channel_name">Reminders</string>
+    <string name="reminder_channel_description">Daily reminder to log your day</string>
+    <string name="reminder_title">Log your day</string>
+    <string name="reminder_text">How did today go? Tap a button to mark it, or open the app.</string>
+    <!-- %1$s = the event type's emoji and name (user data). -->
+    <string name="reminder_action_log">✓ %1$s</string>
+</resources>

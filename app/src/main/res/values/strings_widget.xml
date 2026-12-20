@@ -2,4 +2,11 @@
 <resources>
     <string name="widget_today_name">Today</string>
     <string name="widget_today_description">Mark today\'s events from your home screen</string>
+    <string name="widget_empty">Add event types in the app</string>
+    <string name="widget_chip_happened">%1$s: happened</string>
+    <string name="widget_chip_not_happened">%1$s: didn\'t happen</string>
+    <string name="widget_chip_unset">%1$s: not logged</string>
+    <!-- Glyphs that mark the state next to the name (state is never shown by colour alone). -->
+    <string name="widget_marker_happened" translatable="false">✓</string>
+    <string name="widget_marker_not_happened" translatable="false">✕</string>
 </resources>
