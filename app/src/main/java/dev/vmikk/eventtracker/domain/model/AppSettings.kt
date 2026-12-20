@@ -11,6 +11,7 @@ enum class BackupFrequency { DAILY, WEEKLY }
  * User preferences. Defaults here are the values used before the user changes anything.
  *
  * @property weekStart first day of the week; `null` follows the device locale.
+ * @property backupFolderUri persisted Storage Access Framework tree URI of the local backup folder; `null` = none.
  * @property reminderTime daily reminder time; `null` means reminders are off.
  */
 data class AppSettings(
@@ -21,6 +22,7 @@ data class AppSettings(
     val backupEnabled: Boolean = false,
     val backupFrequency: BackupFrequency = BackupFrequency.DAILY,
     val lastBackupSuccessAt: Long? = null,
+    val backupFolderUri: String? = null,
     val reminderTime: LocalTime? = null,
     val onboardingDone: Boolean = false,
     val appLockEnabled: Boolean = false,

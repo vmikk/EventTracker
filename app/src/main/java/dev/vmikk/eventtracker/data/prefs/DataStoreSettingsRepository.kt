@@ -55,6 +55,10 @@ class DataStoreSettingsRepository @Inject constructor(
         if (epochMillis == null) it.remove(Keys.LAST_BACKUP_SUCCESS) else it[Keys.LAST_BACKUP_SUCCESS] = epochMillis
     }
 
+    override suspend fun setBackupFolderUri(uri: String?) = edit {
+        if (uri == null) it.remove(Keys.BACKUP_FOLDER_URI) else it[Keys.BACKUP_FOLDER_URI] = uri
+    }
+
     override suspend fun setReminderTime(time: LocalTime?) = edit {
         if (time == null) it.remove(Keys.REMINDER_MINUTE) else it[Keys.REMINDER_MINUTE] = time.toSecondOfDay() / 60
     }
@@ -75,6 +79,7 @@ class DataStoreSettingsRepository @Inject constructor(
         val BACKUP_ENABLED = booleanPreferencesKey("backup_enabled")
         val BACKUP_FREQUENCY = stringPreferencesKey("backup_frequency")
         val LAST_BACKUP_SUCCESS = longPreferencesKey("last_backup_success_at")
+        val BACKUP_FOLDER_URI = stringPreferencesKey("backup_folder_uri")
         val REMINDER_MINUTE = intPreferencesKey("reminder_minute_of_day")
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val APP_LOCK = booleanPreferencesKey("app_lock_enabled")
@@ -91,6 +96,7 @@ class DataStoreSettingsRepository @Inject constructor(
             backupEnabled = this[Keys.BACKUP_ENABLED] ?: defaults.backupEnabled,
             backupFrequency = enumOrDefault(this[Keys.BACKUP_FREQUENCY], defaults.backupFrequency),
             lastBackupSuccessAt = this[Keys.LAST_BACKUP_SUCCESS],
+            backupFolderUri = this[Keys.BACKUP_FOLDER_URI],
             reminderTime = this[Keys.REMINDER_MINUTE]
                 ?.takeIf { it in 0 until MINUTES_PER_DAY }
                 ?.let { LocalTime.of(it / 60, it % 60) },

@@ -25,5 +25,10 @@
     <string name="settings_dynamic_color">Dynamic color</string>
     <string name="settings_dynamic_color_summary">Use colors from your wallpaper</string>
     <string name="settings_manage_event_types">Manage event types</string>
+    <string name="settings_section_data">Your data</string>
+    <string name="settings_backup">Backup &amp; restore</string>
+    <string name="settings_backup_summary">Back up to a folder, restore or import a backup</string>
+    <string name="settings_export">Export</string>
+    <string name="settings_export_summary">JSON, CSV or TSV for spreadsheets and analysis</string>
     <string name="settings_version">Version</string>
 </resources>

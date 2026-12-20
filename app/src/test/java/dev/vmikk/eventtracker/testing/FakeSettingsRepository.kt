@@ -25,6 +25,7 @@ class FakeSettingsRepository(initial: AppSettings = AppSettings()) : SettingsRep
         state.update { it.copy(backupFrequency = frequency) }
     override suspend fun setLastBackupSuccessAt(epochMillis: Long?) =
         state.update { it.copy(lastBackupSuccessAt = epochMillis) }
+    override suspend fun setBackupFolderUri(uri: String?) = state.update { it.copy(backupFolderUri = uri) }
     override suspend fun setReminderTime(time: LocalTime?) = state.update { it.copy(reminderTime = time) }
     override suspend fun setOnboardingDone(done: Boolean) = state.update { it.copy(onboardingDone = done) }
     override suspend fun setAppLockEnabled(enabled: Boolean) = state.update { it.copy(appLockEnabled = enabled) }

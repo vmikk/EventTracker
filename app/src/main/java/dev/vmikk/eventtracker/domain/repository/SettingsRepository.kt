@@ -22,6 +22,7 @@ interface SettingsRepository {
     suspend fun setBackupEnabled(enabled: Boolean)
     suspend fun setBackupFrequency(frequency: BackupFrequency)
     suspend fun setLastBackupSuccessAt(epochMillis: Long?)
+    suspend fun setBackupFolderUri(uri: String?)
 
     /** `null` = reminders off. */
     suspend fun setReminderTime(time: LocalTime?)

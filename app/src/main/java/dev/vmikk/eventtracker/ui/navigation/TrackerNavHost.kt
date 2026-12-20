@@ -5,7 +5,9 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import dev.vmikk.eventtracker.ui.backup.BackupScreen
 import dev.vmikk.eventtracker.ui.calendar.CalendarScreen
+import dev.vmikk.eventtracker.ui.export.ExportScreen
 import dev.vmikk.eventtracker.ui.settings.SettingsScreen
 import dev.vmikk.eventtracker.ui.stats.StatsScreen
 import dev.vmikk.eventtracker.ui.stats.TypeStatsScreen
@@ -45,8 +47,12 @@ fun TrackerNavHost(navController: NavHostController, modifier: Modifier = Modifi
         composable<SettingsRoute> {
             SettingsScreen(
                 onManageEventTypes = { navController.navigate(EventTypesRoute) },
+                onOpenBackup = { navController.navigate(BackupRoute) },
+                onOpenExport = { navController.navigate(ExportRoute) },
             )
         }
+        composable<BackupRoute> { BackupScreen(onBack = { navController.popBackStack() }) }
+        composable<ExportRoute> { ExportScreen(onBack = { navController.popBackStack() }) }
         composable<EventTypesRoute> {
             EventTypesScreen(
                 onBack = { navController.popBackStack() },

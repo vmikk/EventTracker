@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Export screen. -->
+<resources>
+    <string name="export_title">Export</string>
+    <string name="export_section_format">Format</string>
+    <string name="export_format_json">JSON</string>
+    <string name="export_format_json_detail">Full data, can be imported again</string>
+    <string name="export_format_csv_wide">CSV, one row per day</string>
+    <string name="export_format_csv_wide_detail">One column per event type</string>
+    <string name="export_format_tsv_wide">TSV, one row per day</string>
+    <string name="export_format_tsv_wide_detail">Same as CSV, separated by tabs</string>
+    <string name="export_format_csv_long">CSV, one row per entry</string>
+    <string name="export_format_csv_long_detail">One row per entry and property value, for R or pandas</string>
+
+    <string name="export_section_range">Range</string>
+    <string name="export_range_all">All time</string>
+    <string name="export_range_custom">Custom range</string>
+    <string name="export_range_selected">%1$s – %2$s</string>
+    <string name="export_range_change">Change dates</string>
+    <string name="export_range_title">Select dates</string>
+    <string name="export_range_confirm">Apply</string>
+    <string name="export_range_cancel">Cancel</string>
+
+    <string name="export_action">Export…</string>
+    <string name="export_message_done">Exported</string>
+    <string name="export_message_failed">Export failed. Please try again.</string>
+</resources>

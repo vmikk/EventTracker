@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.Category
+import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material3.Icon
@@ -22,6 +24,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -35,6 +38,8 @@ import dev.vmikk.eventtracker.ui.theme.TrackerTheme
 @Composable
 fun SettingsScreen(
     onManageEventTypes: () -> Unit,
+    onOpenBackup: () -> Unit,
+    onOpenExport: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
@@ -44,6 +49,8 @@ fun SettingsScreen(
         onThemeModeSelected = viewModel::onThemeModeSelected,
         onDynamicColorChanged = viewModel::onDynamicColorChanged,
         onManageEventTypes = onManageEventTypes,
+        onOpenBackup = onOpenBackup,
+        onOpenExport = onOpenExport,
         modifier = modifier,
     )
 }
@@ -54,6 +61,8 @@ fun SettingsContent(
     onThemeModeSelected: (ThemeMode) -> Unit,
     onDynamicColorChanged: (Boolean) -> Unit,
     onManageEventTypes: () -> Unit,
+    onOpenBackup: () -> Unit,
+    onOpenExport: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -88,6 +97,23 @@ fun SettingsContent(
                     Text(stringResource(R.string.settings_manage_event_types))
                 }
             }
+            item { SectionHeader(stringResource(R.string.settings_section_data)) }
+            item {
+                NavigationItem(
+                    Icons.Outlined.Backup,
+                    R.string.settings_backup,
+                    R.string.settings_backup_summary,
+                    onOpenBackup,
+                )
+            }
+            item {
+                NavigationItem(
+                    Icons.Outlined.FileDownload,
+                    R.string.settings_export,
+                    R.string.settings_export_summary,
+                    onOpenExport,
+                )
+            }
             item { SectionHeader(stringResource(R.string.settings_section_about)) }
             item {
                 ListItem(
@@ -98,6 +124,18 @@ fun SettingsContent(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun NavigationItem(icon: ImageVector, title: Int, summary: Int, onClick: () -> Unit) {
+    ListItem(
+        onClick = onClick,
+        supportingContent = { Text(stringResource(summary)) },
+        leadingContent = { Icon(icon, contentDescription = null) },
+        trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+    ) {
+        Text(stringResource(title))
     }
 }
 
@@ -149,6 +187,8 @@ private fun SettingsContentPreview() {
             onThemeModeSelected = {},
             onDynamicColorChanged = {},
             onManageEventTypes = {},
+            onOpenBackup = {},
+            onOpenExport = {},
         )
     }
 }

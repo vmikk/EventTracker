@@ -2,6 +2,7 @@ package dev.vmikk.eventtracker.data.db
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
+import dev.vmikk.eventtracker.data.db.dao.BackupDao
 import dev.vmikk.eventtracker.data.db.dao.CategoryDao
 import dev.vmikk.eventtracker.data.db.dao.CustomEntryDao
 import dev.vmikk.eventtracker.data.db.dao.DayEntryDao
@@ -33,7 +34,7 @@ import dev.vmikk.eventtracker.data.db.entity.PropertyOptionEntity
         EntryValueEntity::class,
         EntryChoiceEntity::class,
     ],
-    version = 2,
+    version = AppDatabase.VERSION,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -49,7 +50,10 @@ abstract class AppDatabase : RoomDatabase() {
 
     abstract fun entryValueDao(): EntryValueDao
 
+    abstract fun backupDao(): BackupDao
+
     companion object {
         const val NAME = "tracker.db"
+        const val VERSION = 2
     }
 }

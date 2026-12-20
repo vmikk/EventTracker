@@ -31,3 +31,11 @@ data class TypeStatsRoute(
     val startEpochDay: Long,
     val endEpochDay: Long,
 )
+
+/** Backup & restore: local folder backups, encryption passphrase, restore/import from a file. */
+@Serializable
+data object BackupRoute
+
+/** Export to JSON / CSV / TSV for a date range. */
+@Serializable
+data object ExportRoute
