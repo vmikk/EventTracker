@@ -34,4 +34,5 @@ class FakeSettingsRepository(initial: AppSettings = AppSettings()) : SettingsRep
     override suspend fun setReminderTime(time: LocalTime?) = state.update { it.copy(reminderTime = time) }
     override suspend fun setOnboardingDone(done: Boolean) = state.update { it.copy(onboardingDone = done) }
     override suspend fun setAppLockEnabled(enabled: Boolean) = state.update { it.copy(appLockEnabled = enabled) }
+    override suspend fun setQuickTileTypeId(id: String?) = state.update { it.copy(quickTileTypeId = id) }
 }

@@ -19,6 +19,8 @@ enum class BackupFrequency { DAILY, WEEKLY }
  * @property lastDriveBackupAt last backup uploaded to Google Drive (epoch millis).
  * @property backupIssue unresolved "action needed" problem of the last backup run; `null` = none.
  * @property reminderTime daily reminder time; `null` means reminders are off.
+ * @property quickTileTypeId event type toggled by the Quick Settings tile; `null` (or an archived/deleted id) = none
+ *   chosen. Device-bound: not part of backups.
  */
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
@@ -35,6 +37,7 @@ data class AppSettings(
     val reminderTime: LocalTime? = null,
     val onboardingDone: Boolean = false,
     val appLockEnabled: Boolean = false,
+    val quickTileTypeId: String? = null,
 ) {
     companion object {
         const val DEFAULT_MAX_MARKERS = 3

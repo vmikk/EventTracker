@@ -9,19 +9,29 @@ import androidx.navigation.navDeepLink
 import dev.vmikk.eventtracker.ui.backup.BackupScreen
 import dev.vmikk.eventtracker.ui.calendar.CalendarScreen
 import dev.vmikk.eventtracker.ui.export.ExportScreen
+import dev.vmikk.eventtracker.ui.onboarding.OnboardingScreen
 import dev.vmikk.eventtracker.ui.settings.SettingsScreen
 import dev.vmikk.eventtracker.ui.stats.StatsScreen
 import dev.vmikk.eventtracker.ui.stats.TypeStatsScreen
 import dev.vmikk.eventtracker.ui.types.EventTypeEditScreen
 import dev.vmikk.eventtracker.ui.types.EventTypesScreen
 
+/** [startWithOnboarding] is read once per activity (a later settings change must not swap the graph's start). */
 @Composable
-fun TrackerNavHost(navController: NavHostController, modifier: Modifier = Modifier) {
+fun TrackerNavHost(navController: NavHostController, startWithOnboarding: Boolean, modifier: Modifier = Modifier) {
     NavHost(
         navController = navController,
-        startDestination = CalendarRoute,
+        startDestination = if (startWithOnboarding) OnboardingRoute else CalendarRoute,
         modifier = modifier,
     ) {
+        composable<OnboardingRoute> {
+            OnboardingScreen(
+                onDone = { openBackup ->
+                    navController.navigate(CalendarRoute) { popUpTo<OnboardingRoute> { inclusive = true } }
+                    if (openBackup) navController.navigate(BackupRoute)
+                },
+            )
+        }
         composable<CalendarRoute> {
             CalendarScreen(
                 onManageEventTypes = { navController.navigate(EventTypesRoute) },
@@ -45,7 +55,7 @@ fun TrackerNavHost(navController: NavHostController, modifier: Modifier = Modifi
             // The ViewModel reads its args from SavedStateHandle (`savedStateHandle.toRoute<TypeStatsRoute>()`).
             TypeStatsScreen(onBack = { navController.popBackStack() })
         }
-        composable<SettingsRoute> {
+        composable<SettingsRoute>(deepLinks = listOf(navDeepLink<SettingsRoute>(basePath = SETTINGS_DEEP_LINK))) {
             SettingsScreen(
                 onManageEventTypes = { navController.navigate(EventTypesRoute) },
                 onOpenBackup = { navController.navigate(BackupRoute) },

@@ -12,6 +12,13 @@ data object StatsRoute
 @Serializable
 data object SettingsRoute
 
+/** Deep link to [SettingsRoute] (Quick Settings tile with no type chosen; explicit ACTION_VIEW intent). */
+const val SETTINGS_DEEP_LINK = "eventtracker://settings"
+
+/** First-launch onboarding; the start destination while `AppSettings.onboardingDone` is false. */
+@Serializable
+data object OnboardingRoute
+
 /** Event-type management list; reachable from Settings and from the day sheet. */
 @Serializable
 data object EventTypesRoute

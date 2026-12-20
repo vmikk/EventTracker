@@ -32,4 +32,7 @@ interface SettingsRepository {
     suspend fun setReminderTime(time: LocalTime?)
     suspend fun setOnboardingDone(done: Boolean)
     suspend fun setAppLockEnabled(enabled: Boolean)
+
+    /** `null` = no type chosen for the Quick Settings tile. */
+    suspend fun setQuickTileTypeId(id: String?)
 }

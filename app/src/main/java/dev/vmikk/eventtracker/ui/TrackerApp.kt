@@ -27,7 +27,11 @@ import dev.vmikk.eventtracker.ui.navigation.TrackerNavHost
  * Each screen owns its own top app bar and window-inset handling for the top edge.
  */
 @Composable
-fun TrackerApp(modifier: Modifier = Modifier, navController: NavHostController = rememberNavController()) {
+fun TrackerApp(
+    startWithOnboarding: Boolean,
+    modifier: Modifier = Modifier,
+    navController: NavHostController = rememberNavController(),
+) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
     val showBottomBar = currentDestination == null ||
@@ -57,6 +61,7 @@ fun TrackerApp(modifier: Modifier = Modifier, navController: NavHostController =
     ) { innerPadding ->
         TrackerNavHost(
             navController = navController,
+            startWithOnboarding = startWithOnboarding,
             modifier = Modifier
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding),

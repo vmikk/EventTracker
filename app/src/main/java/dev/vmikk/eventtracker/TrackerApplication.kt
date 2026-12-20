@@ -4,7 +4,10 @@ import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import dagger.hilt.android.HiltAndroidApp
+import dev.vmikk.eventtracker.tile.TileSync
+import dev.vmikk.eventtracker.widget.WidgetSync
 import dev.vmikk.eventtracker.work.AutoBackupSync
+import dev.vmikk.eventtracker.work.reminder.ReminderSync
 import javax.inject.Inject
 
 @HiltAndroidApp
@@ -15,6 +18,12 @@ class TrackerApplication :
 
     @Inject lateinit var autoBackupSync: AutoBackupSync
 
+    @Inject lateinit var reminderSync: ReminderSync
+
+    @Inject lateinit var widgetSync: WidgetSync
+
+    @Inject lateinit var tileSync: TileSync
+
     /** WorkManager is initialized on demand with Hilt's factory (the default initializer is removed in the manifest). */
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
@@ -22,5 +31,8 @@ class TrackerApplication :
     override fun onCreate() {
         super.onCreate()
         autoBackupSync.start()
+        reminderSync.start()
+        widgetSync.start()
+        tileSync.start()
     }
 }

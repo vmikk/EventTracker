@@ -48,6 +48,7 @@ class DataStoreSettingsRepositoryTest {
         repo.setReminderTime(LocalTime.of(21, 30))
         repo.setOnboardingDone(true)
         repo.setAppLockEnabled(true)
+        repo.setQuickTileTypeId("type-1")
 
         assertEquals(
             AppSettings(
@@ -61,6 +62,7 @@ class DataStoreSettingsRepositoryTest {
                 reminderTime = LocalTime.of(21, 30),
                 onboardingDone = true,
                 appLockEnabled = true,
+                quickTileTypeId = "type-1",
             ),
             repo.settings.first(),
         )
@@ -74,10 +76,13 @@ class DataStoreSettingsRepositoryTest {
         repo.setWeekStart(null)
         repo.setReminderTime(null)
         repo.setMaxMarkersPerCell(99)
+        repo.setQuickTileTypeId("type-1")
+        repo.setQuickTileTypeId(null)
 
         val s = repo.settings.first()
         assertNull(s.weekStart)
         assertNull(s.reminderTime)
+        assertNull(s.quickTileTypeId)
         assertEquals(AppSettings.MAX_MARKERS_RANGE.last, s.maxMarkersPerCell)
     }
 }

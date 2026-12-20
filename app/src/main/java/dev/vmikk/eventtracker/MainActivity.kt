@@ -9,9 +9,11 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import dev.vmikk.eventtracker.ui.TrackerApp
+import dev.vmikk.eventtracker.ui.lock.AppLockGate
 import dev.vmikk.eventtracker.ui.theme.TrackerTheme
 import dev.vmikk.eventtracker.ui.theme.isDark
 
@@ -27,8 +29,12 @@ class MainActivity : ComponentActivity() {
             // Draw nothing until settings are read (a few ms) to avoid a flash of the wrong theme.
             val ready = state as? MainUiState.Ready ?: return@setContent
             SystemBarsStyle(darkTheme = ready.themeMode.isDark())
+            // Read once: finishing onboarding flips the setting, but the nav graph's start must stay put.
+            val startWithOnboarding = rememberSaveable { !ready.onboardingDone }
             TrackerTheme(themeMode = ready.themeMode, dynamicColor = ready.dynamicColor) {
-                TrackerApp()
+                AppLockGate {
+                    TrackerApp(startWithOnboarding = startWithOnboarding)
+                }
             }
         }
     }

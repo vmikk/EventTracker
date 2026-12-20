@@ -13,15 +13,15 @@ import kotlinx.coroutines.flow.stateIn
 
 sealed interface MainUiState {
     data object Loading : MainUiState
-    data class Ready(val themeMode: ThemeMode, val dynamicColor: Boolean) : MainUiState
+    data class Ready(val themeMode: ThemeMode, val dynamicColor: Boolean, val onboardingDone: Boolean) : MainUiState
 }
 
-/** Activity-level state: only what the theme needs before any screen draws. */
+/** Activity-level state: only what the theme and the start destination need before any screen draws. */
 @HiltViewModel
 class MainViewModel @Inject constructor(
     settingsRepository: SettingsRepository,
 ) : ViewModel() {
     val uiState: StateFlow<MainUiState> = settingsRepository.settings
-        .map { MainUiState.Ready(it.themeMode, it.dynamicColor) }
+        .map { MainUiState.Ready(it.themeMode, it.dynamicColor, it.onboardingDone) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, MainUiState.Loading)
 }

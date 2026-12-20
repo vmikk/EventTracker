@@ -80,6 +80,10 @@ class DataStoreSettingsRepository @Inject constructor(
 
     override suspend fun setAppLockEnabled(enabled: Boolean) = edit { it[Keys.APP_LOCK] = enabled }
 
+    override suspend fun setQuickTileTypeId(id: String?) = edit {
+        if (id == null) it.remove(Keys.QUICK_TILE_TYPE) else it[Keys.QUICK_TILE_TYPE] = id
+    }
+
     private suspend fun edit(block: (MutablePreferences) -> Unit) {
         dataStore.edit(block)
     }
@@ -99,6 +103,7 @@ class DataStoreSettingsRepository @Inject constructor(
         val REMINDER_MINUTE = intPreferencesKey("reminder_minute_of_day")
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val APP_LOCK = booleanPreferencesKey("app_lock_enabled")
+        val QUICK_TILE_TYPE = stringPreferencesKey("quick_tile_type_id")
     }
 
     private fun Preferences.toAppSettings(): AppSettings {
@@ -121,6 +126,7 @@ class DataStoreSettingsRepository @Inject constructor(
                 ?.let { LocalTime.of(it / 60, it % 60) },
             onboardingDone = this[Keys.ONBOARDING_DONE] ?: defaults.onboardingDone,
             appLockEnabled = this[Keys.APP_LOCK] ?: defaults.appLockEnabled,
+            quickTileTypeId = this[Keys.QUICK_TILE_TYPE],
         )
     }
 
