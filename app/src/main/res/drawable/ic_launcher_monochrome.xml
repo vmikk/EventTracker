@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed-icon (monochrome) layer: the calendar page as an outline with the check mark; only alpha is used. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M35,37.75h38a4.25,4.25 0,0 1,4.25 4.25v32a4.25,4.25 0,0 1,-4.25 4.25h-38a4.25,4.25 0,0 1,-4.25 -4.25v-32a4.25,4.25 0,0 1,4.25 -4.25z"
+        android:strokeWidth="3.5"
+        android:strokeColor="#FF000000" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M31,44h46v4.5h-46z" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M41,29.5a3,3 0,0 1,6 0v11a3,3 0,0 1,-6 0z" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M61,29.5a3,3 0,0 1,6 0v11a3,3 0,0 1,-6 0z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M42,63L50,71L66,55"
+        android:strokeWidth="6.5"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>
