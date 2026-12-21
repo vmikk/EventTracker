@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Backup
@@ -40,7 +41,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.vmikk.eventtracker.BuildConfig
@@ -73,22 +76,22 @@ data class SettingsActions(
 /** Dialogs opened from the settings list. */
 internal enum class SettingsDialog { WEEK_START, TILE_TYPE, ADD_TILE, REMINDER_TIME }
 
+/** Appearance section of the settings list. */
 internal fun LazyListScope.appearanceSection(state: SettingsUiState, actions: SettingsActions) {
     item { SectionHeader(stringResource(R.string.settings_section_appearance)) }
     item { ThemeModeItem(selected = state.themeMode, onSelected = actions.onThemeModeSelected) }
     item {
-        ListItem(
+        SwitchItem(
+            icon = Icons.Outlined.Palette,
+            title = stringResource(R.string.settings_dynamic_color),
+            summary = stringResource(R.string.settings_dynamic_color_summary),
             checked = state.dynamicColor,
             onCheckedChange = actions.onDynamicColorChanged,
-            supportingContent = { Text(stringResource(R.string.settings_dynamic_color_summary)) },
-            leadingContent = { Icon(Icons.Outlined.Palette, contentDescription = null) },
-            trailingContent = { Switch(checked = state.dynamicColor, onCheckedChange = null) },
-        ) {
-            Text(stringResource(R.string.settings_dynamic_color))
-        }
+        )
     }
 }
 
+/** Calendar section of the settings list. */
 internal fun LazyListScope.calendarSection(
     state: SettingsUiState,
     locale: Locale,
@@ -112,6 +115,7 @@ internal fun LazyListScope.calendarSection(
     item { MarkersItem(value = state.maxMarkersPerCell, onValueChangeFinished = actions.onMaxMarkersChanged) }
 }
 
+/** Tracking section of the settings list. */
 internal fun LazyListScope.trackingSection(
     state: SettingsUiState,
     actions: SettingsActions,
@@ -142,6 +146,7 @@ internal fun LazyListScope.trackingSection(
     }
 }
 
+/** Reminders section of the settings list. */
 internal fun LazyListScope.remindersSection(
     state: SettingsUiState,
     notificationsGranted: Boolean,
@@ -150,15 +155,14 @@ internal fun LazyListScope.remindersSection(
 ) {
     item { SectionHeader(stringResource(R.string.settings_section_reminders)) }
     item {
-        ListItem(
+        // The time is shown by the "Reminder time" row right below; repeating it here was redundant.
+        SwitchItem(
+            icon = Icons.Outlined.Notifications,
+            title = stringResource(R.string.settings_reminder),
+            summary = stringResource(R.string.settings_reminder_off_summary),
             checked = state.remindersEnabled,
             onCheckedChange = actions.onReminderToggled,
-            supportingContent = { Text(stringResource(R.string.settings_reminder_off_summary)) },
-            leadingContent = { Icon(Icons.Outlined.Notifications, contentDescription = null) },
-            trailingContent = { Switch(checked = state.remindersEnabled, onCheckedChange = null) },
-        ) {
-            Text(stringResource(R.string.settings_reminder))
-        }
+        )
     }
     val time = state.reminderTime
     if (time != null) {
@@ -177,33 +181,29 @@ internal fun LazyListScope.remindersSection(
     }
 }
 
+/** Security section (app lock) of the settings list. */
 internal fun LazyListScope.securitySection(state: SettingsUiState, actions: SettingsActions) {
     item { SectionHeader(stringResource(R.string.settings_section_security)) }
     item {
         val enabled = state.appLockAvailable || state.appLockEnabled
-        ListItem(
+        SwitchItem(
+            icon = Icons.Outlined.Fingerprint,
+            title = stringResource(R.string.settings_app_lock),
+            summary = stringResource(
+                if (state.appLockAvailable) {
+                    R.string.settings_app_lock_summary
+                } else {
+                    R.string.settings_app_lock_unavailable
+                },
+            ),
             checked = state.appLockEnabled,
             onCheckedChange = actions.onAppLockToggled,
             enabled = enabled,
-            supportingContent = {
-                Text(
-                    stringResource(
-                        if (state.appLockAvailable) {
-                            R.string.settings_app_lock_summary
-                        } else {
-                            R.string.settings_app_lock_unavailable
-                        },
-                    ),
-                )
-            },
-            leadingContent = { Icon(Icons.Outlined.Fingerprint, contentDescription = null) },
-            trailingContent = { Switch(checked = state.appLockEnabled, onCheckedChange = null, enabled = enabled) },
-        ) {
-            Text(stringResource(R.string.settings_app_lock))
-        }
+        )
     }
 }
 
+/** Data section (backup and export) of the settings list. */
 internal fun LazyListScope.dataSection(actions: SettingsActions) {
     item { SectionHeader(stringResource(R.string.settings_section_data)) }
     item {
@@ -224,6 +224,7 @@ internal fun LazyListScope.dataSection(actions: SettingsActions) {
     }
 }
 
+/** About section of the settings list, showing the app version. */
 internal fun LazyListScope.aboutSection() {
     item { SectionHeader(stringResource(R.string.settings_section_about)) }
     item {
@@ -262,6 +263,34 @@ private fun ClickableItem(
     }
 }
 
+/**
+ * Plain settings row with a trailing [Switch]; the whole row toggles and TalkBack reads it as one switch node
+ * (title + summary + state).
+ */
+@Composable
+internal fun SwitchItem(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    summary: String?,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean = true,
+) {
+    ListItem(
+        modifier = Modifier.toggleable(
+            value = checked,
+            enabled = enabled,
+            role = Role.Switch,
+            onValueChange = onCheckedChange,
+        ),
+        supportingContent = summary?.let { { Text(it) } },
+        leadingContent = { Icon(icon, contentDescription = null) },
+        trailingContent = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
+    ) {
+        Text(title)
+    }
+}
+
 @Composable
 private fun MarkersItem(value: Int, onValueChangeFinished: (Int) -> Unit) {
     val range = AppSettings.MAX_MARKERS_RANGE
@@ -269,26 +298,23 @@ private fun MarkersItem(value: Int, onValueChangeFinished: (Int) -> Unit) {
         SliderState(value.toFloat(), range.last - range.first - 1, range.toFloatRange())
     }
     val description = stringResource(R.string.settings_markers_slider_description)
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Tune, contentDescription = null)
+    Column {
+        ListItem(
+            leadingContent = { Icon(Icons.Outlined.Tune, contentDescription = null) },
+            trailingContent = {
                 Text(
-                    text = stringResource(R.string.settings_markers),
+                    text = stringResource(R.string.settings_markers_summary, slider.value.roundToInt()),
                     style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(start = 16.dp),
                 )
-            }
-            Text(
-                text = stringResource(R.string.settings_markers_summary, slider.value.roundToInt()),
-                style = MaterialTheme.typography.bodyLarge,
-            )
+            },
+        ) {
+            Text(stringResource(R.string.settings_markers))
         }
         Slider(
             state = slider,
             onValueChange = { slider.value = it },
             onValueChangeFinished = { onValueChangeFinished(slider.value.roundToInt()) },
-            modifier = Modifier.semantics { contentDescription = description },
+            modifier = Modifier.padding(horizontal = 16.dp).semantics { contentDescription = description },
         )
     }
 }
@@ -324,7 +350,7 @@ private fun SectionHeader(title: String) {
         text = title,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp),
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp).semantics { heading() },
     )
 }
 

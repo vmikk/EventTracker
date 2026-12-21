@@ -96,6 +96,7 @@ sealed interface BackupMessage {
     data object Failed : BackupMessage
 }
 
+/** Everything the backup screen shows. */
 data class BackupUiState(
     val isLoading: Boolean = true,
     val folderUri: String? = null,
@@ -121,6 +122,7 @@ data class BackupUiState(
     val canBackUp: Boolean get() = (hasFolder || drive.connected) && !busy
 }
 
+/** Why a backup passphrase is rejected. */
 enum class PassphraseError { TOO_SHORT, MISMATCH }
 
 /** Validation shared by the dialog and the ViewModel; null = acceptable. */

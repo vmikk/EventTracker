@@ -6,6 +6,7 @@ import dev.vmikk.eventtracker.domain.backup.DestinationProblem
 /** OAuth scope of the hidden per-app Drive folder (non-sensitive scope). */
 const val DRIVE_APPDATA_SCOPE = "https://www.googleapis.com/auth/drive.appdata"
 
+/** Result of asking for access to Google Drive. */
 sealed interface DriveAuthorization {
     data class Granted(val accessToken: String) : DriveAuthorization
 

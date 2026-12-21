@@ -45,6 +45,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -73,6 +75,7 @@ class ExportActions(
     }
 }
 
+/** Export screen that connects [ExportViewModel] state and actions to [ExportContent]. */
 @Composable
 fun ExportScreen(onBack: () -> Unit, modifier: Modifier = Modifier, viewModel: ExportViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -107,6 +110,7 @@ fun ExportScreen(onBack: () -> Unit, modifier: Modifier = Modifier, viewModel: E
     ExportContent(state = state, actions = actions, modifier = modifier)
 }
 
+/** Stateless content of the export screen. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExportContent(state: ExportUiState, actions: ExportActions, modifier: Modifier = Modifier) {
@@ -239,7 +243,7 @@ private fun SectionHeader(title: String) {
         text = title,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(top = 20.dp, bottom = 4.dp),
+        modifier = Modifier.padding(top = 20.dp, bottom = 4.dp).semantics { heading() },
     )
 }
 

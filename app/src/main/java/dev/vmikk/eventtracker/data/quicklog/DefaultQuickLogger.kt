@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 
+/** Default [QuickLogger] that reads and writes quick logs through the repositories. */
 class DefaultQuickLogger @Inject constructor(
     private val eventTypes: EventTypeRepository,
     private val dayEntries: DayEntryRepository,

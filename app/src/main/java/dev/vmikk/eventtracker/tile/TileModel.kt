@@ -36,5 +36,6 @@ sealed interface TileClickAction {
     data class Toggle(val typeId: String) : TileClickAction
 }
 
+/** Tile click action: open settings when no type is chosen, otherwise toggle that type. */
 fun tileClickAction(quick: QuickType?): TileClickAction =
     if (quick == null) TileClickAction.OpenSettings else TileClickAction.Toggle(quick.type.id)

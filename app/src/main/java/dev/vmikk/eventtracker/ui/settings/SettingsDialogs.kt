@@ -40,6 +40,7 @@ internal fun weekDaysInLocaleOrder(locale: Locale): List<DayOfWeek> {
     return List(DAYS_IN_WEEK) { first.plus(it.toLong()) }
 }
 
+/** Full name of this day of the week in [locale]. */
 internal fun DayOfWeek.localizedName(locale: Locale): String = getDisplayName(TextStyle.FULL, locale)
 
 private const val DAYS_IN_WEEK = 7

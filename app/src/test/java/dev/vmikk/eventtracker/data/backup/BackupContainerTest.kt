@@ -241,12 +241,20 @@ class BackupContainerTest {
 
     @Test
     fun encodeUsesGivenRandom() {
-        val seed = byteArrayOf(1, 2, 3)
-
-        fun random() = SecureRandom.getInstance("SHA1PRNG").apply { setSeed(seed) }
-        val a = BackupContainer.encode(json, pass, fast, random())
-        val b = BackupContainer.encode(json, pass, fast, random())
+        // Not a seeded "SHA1PRNG": which provider serves it depends on what earlier tests in the JVM registered,
+        // and some ignore the seed (flaky). A counting stub is deterministic everywhere.
+        val a = BackupContainer.encode(json, pass, fast, CountingRandom())
+        val b = BackupContainer.encode(json, pass, fast, CountingRandom())
         assertArrayEquals(a, b)
+    }
+
+    /** Deterministic [SecureRandom] for tests: fills bytes with 0, 1, 2, … */
+    private class CountingRandom : SecureRandom() {
+        private var next = 0
+
+        override fun nextBytes(bytes: ByteArray) {
+            for (i in bytes.indices) bytes[i] = (next++).toByte()
+        }
     }
 
     @Test

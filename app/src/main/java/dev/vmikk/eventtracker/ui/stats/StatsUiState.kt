@@ -26,6 +26,7 @@ data class StatsUiState(
     val customFrequencies: List<CustomFrequency> = emptyList(),
 )
 
+/** An event type with its computed stats. */
 data class TypeStatsCardUi(val type: EventType, val stats: TypeStats)
 
 /**

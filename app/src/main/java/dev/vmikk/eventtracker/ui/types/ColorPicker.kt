@@ -28,8 +28,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import dev.vmikk.eventtracker.R
@@ -40,6 +43,7 @@ import dev.vmikk.eventtracker.ui.theme.TrackerTheme
 @Composable
 fun ColorPicker(selected: Int, onSelected: (Int) -> Unit, onCustomClick: () -> Unit, modifier: Modifier = Modifier) {
     val isCustom = selected !in EventTypePalette.colors
+    val names = stringArrayResource(R.array.types_color_names)
     FlowRow(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -49,7 +53,7 @@ fun ColorPicker(selected: Int, onSelected: (Int) -> Unit, onCustomClick: () -> U
             ColorSwatch(
                 color = color,
                 selected = color == selected,
-                description = stringResource(R.string.types_color_option, index + 1),
+                description = names.getOrNull(index) ?: stringResource(R.string.types_color_option, index + 1),
                 onClick = { onSelected(color) },
             )
         }
@@ -69,7 +73,8 @@ private fun ColorSwatch(color: Int?, selected: Boolean, description: String, onC
         modifier = Modifier
             .size(48.dp)
             .clip(CircleShape)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
         Surface(
@@ -85,9 +90,9 @@ private fun ColorSwatch(color: Int?, selected: Boolean, description: String, onC
             Box(contentAlignment = Alignment.Center) {
                 when {
                     selected && color != null ->
-                        Icon(Icons.Filled.Check, contentDescription = description, tint = Color.White)
+                        Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White)
 
-                    color == null -> Icon(Icons.Outlined.Palette, contentDescription = description)
+                    color == null -> Icon(Icons.Outlined.Palette, contentDescription = null)
 
                     else -> Unit
                 }

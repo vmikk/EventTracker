@@ -27,6 +27,8 @@ interface SummaryText {
 }
 
 private const val MINUTES_PER_HOUR = 60
+
+/** Separator between the parts of a property summary line. */
 const val SUMMARY_SEPARATOR = " · "
 
 /** Human form of a duration: `45 min`, `1 h`, `1 h 30 min`. */

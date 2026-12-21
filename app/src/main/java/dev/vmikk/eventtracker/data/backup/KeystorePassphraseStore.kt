@@ -141,6 +141,7 @@ internal fun utf8Encode(chars: CharArray): ByteArray {
     return bytes
 }
 
+/** Decodes UTF-8 [bytes] into chars, clearing the intermediate char buffer afterwards. */
 internal fun utf8Decode(bytes: ByteArray): CharArray {
     val buffer: CharBuffer = Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes))
     val chars = CharArray(buffer.remaining())

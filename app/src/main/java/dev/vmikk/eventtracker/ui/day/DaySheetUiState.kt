@@ -45,6 +45,7 @@ data class ValuePromptUi(
     val initialValues: Map<String, PropertyValue>,
 )
 
+/** Data shown in the entry detail dialog. */
 data class EntryDetailUi(
     val type: EventType,
     val state: EntryState?,
@@ -53,6 +54,7 @@ data class EntryDetailUi(
     val note: String?,
 )
 
+/** One-off message shown on the day sheet. */
 sealed interface DaySheetMessage {
     data class Duplicate(val text: String) : DaySheetMessage
 

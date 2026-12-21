@@ -30,6 +30,7 @@ enum class BackupIssue {
     PASSPHRASE_UNAVAILABLE,
 }
 
+/** What started a backup run. */
 enum class BackupTrigger {
     /** "Back up now" button. */
     MANUAL,

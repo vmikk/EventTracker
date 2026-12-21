@@ -85,6 +85,7 @@ fun EventTypeEditScreen(
     )
 }
 
+/** Stateless content of the event-type editor screen. */
 @Composable
 fun EventTypeEditContent(
     state: EventTypeEditUiState,

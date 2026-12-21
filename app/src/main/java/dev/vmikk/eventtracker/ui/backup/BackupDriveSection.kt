@@ -37,13 +37,18 @@ internal fun LazyListScope.driveSection(state: BackupUiState, actions: BackupAct
                     )
                 },
                 leadingContent = { Icon(Icons.Outlined.Cloud, contentDescription = null) },
-                trailingContent = {
-                    TextButton(onClick = actions.onDisconnectDrive, enabled = !state.busy) {
-                        Text(stringResource(R.string.backup_drive_disconnect))
-                    }
-                },
             ) {
                 Text(drive.account.orEmpty())
+            }
+        }
+        item {
+            // Own row (not trailing content): a long account name keeps the full width at large font scales.
+            TextButton(
+                onClick = actions.onDisconnectDrive,
+                enabled = !state.busy,
+                modifier = Modifier.padding(horizontal = 8.dp),
+            ) {
+                Text(stringResource(R.string.backup_drive_disconnect))
             }
         }
     } else {

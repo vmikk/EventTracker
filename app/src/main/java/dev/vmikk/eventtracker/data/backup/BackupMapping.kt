@@ -143,4 +143,5 @@ internal fun BackupValue.toDomain(kind: PropertyKind): PropertyValue? = when (ki
     PropertyKind.SINGLE_CHOICE, PropertyKind.MULTI_CHOICE -> optionIds?.let { PropertyValue.Choice(it.toSet()) }
 }
 
+/** Serializes this optional JSON object to a string, or null when it is absent. */
 internal fun JsonObject?.toConfigString(): String? = this?.toString()

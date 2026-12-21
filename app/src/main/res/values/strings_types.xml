@@ -37,6 +37,25 @@
     <string name="types_emoji_supporting">Optional. Use your emoji keyboard.</string>
     <string name="types_color_label">Color</string>
     <string name="types_color_option">Color %1$d</string>
+    <!-- Names of EventTypePalette.colors, in the same order. -->
+    <string-array name="types_color_names">
+        <item>Red</item>
+        <item>Pink</item>
+        <item>Purple</item>
+        <item>Deep purple</item>
+        <item>Indigo</item>
+        <item>Blue</item>
+        <item>Light blue</item>
+        <item>Cyan</item>
+        <item>Teal</item>
+        <item>Green</item>
+        <item>Light green</item>
+        <item>Lime</item>
+        <item>Yellow</item>
+        <item>Amber</item>
+        <item>Orange</item>
+        <item>Brown</item>
+    </string-array>
     <string name="types_color_custom">Custom color</string>
     <string name="types_color_custom_title">Custom color</string>
     <string name="types_color_hue">Hue</string>

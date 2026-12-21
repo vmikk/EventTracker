@@ -11,6 +11,7 @@ import dev.vmikk.eventtracker.work.AutoBackupSync
 import dev.vmikk.eventtracker.work.reminder.ReminderSync
 import javax.inject.Inject
 
+/** Application class: Hilt entry point that also provides the WorkManager configuration. */
 @HiltAndroidApp
 class TrackerApplication :
     Application(),

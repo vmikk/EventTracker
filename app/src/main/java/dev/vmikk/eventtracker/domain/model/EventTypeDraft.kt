@@ -30,6 +30,7 @@ data class OptionDraft(
     val archived: Boolean = false,
 )
 
+/** Editable copy of this type for the event-type editor. */
 fun EventType.toDraft(): EventTypeDraft = EventTypeDraft(
     name = name,
     emoji = emoji,
@@ -38,6 +39,7 @@ fun EventType.toDraft(): EventTypeDraft = EventTypeDraft(
     properties = properties.sortedBy { it.sortOrder }.map { it.toDraft() },
 )
 
+/** Editable copy of this property for the event-type editor. */
 fun EventProperty.toDraft(): PropertyDraft = PropertyDraft(
     id = id,
     name = name,
@@ -61,6 +63,7 @@ enum class PropertyError {
     KIND_CHANGED,
 }
 
+/** Outcome of saving an event type from the editor. */
 sealed interface SaveEventTypeResult {
     data class Success(val eventType: EventType) : SaveEventTypeResult
 
@@ -77,6 +80,7 @@ sealed interface SaveEventTypeResult {
     data class InvalidProperty(val index: Int, val error: PropertyError) : SaveEventTypeResult
 }
 
+/** Outcome of adding a free-text custom entry to a day. */
 sealed interface AddCustomEntryResult {
     data class Added(val entry: CustomEntry) : AddCustomEntryResult
     data object Blank : AddCustomEntryResult
@@ -85,6 +89,7 @@ sealed interface AddCustomEntryResult {
     data class Duplicate(val existing: CustomEntry) : AddCustomEntryResult
 }
 
+/** Outcome of converting matching custom entries into day entries of an event type. */
 sealed interface ConvertCustomEntryResult {
     /**
      * @property eventType the created type, or the existing non-archived type with the same name that was reused.

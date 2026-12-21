@@ -10,8 +10,10 @@ import dev.vmikk.eventtracker.domain.model.PropertyKind
 import dev.vmikk.eventtracker.domain.model.PropertyOption
 import dev.vmikk.eventtracker.domain.model.PropertyValue
 
+/** Converts this row to its domain model. */
 fun PropertyOptionEntity.toDomain() = PropertyOption(id = id, label = label, sortOrder = sortOrder, archived = archived)
 
+/** Converts this row to its domain model, attaching its [options]. */
 fun EventPropertyEntity.toDomain(options: List<PropertyOptionEntity>) = EventProperty(
     id = id,
     eventTypeId = eventTypeId,

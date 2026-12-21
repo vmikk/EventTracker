@@ -44,6 +44,7 @@ data class PropertyActions(
     val onDismissRemoval: () -> Unit = {},
 )
 
+/** String resource id for the display name of a [PropertyKind]. */
 internal fun propertyKindLabel(kind: PropertyKind): Int = when (kind) {
     PropertyKind.NUMBER -> R.string.types_kind_number
     PropertyKind.DURATION -> R.string.types_kind_duration
@@ -162,6 +163,7 @@ private fun PropertyRow(
     }
 }
 
+/** Sample property rows for previews. */
 internal val previewProperties = listOf(
     PropertyRowUi("p1", PropertyDraft("p1", "Distance", PropertyKind.NUMBER, unit = "km"), valueCount = 12),
     PropertyRowUi(

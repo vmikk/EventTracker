@@ -42,6 +42,8 @@ data class MonthUi(
 /**
  * @property markers at most `maxMarkers` markers in display order (event types in user order, then custom entries).
  * @property overflowCount entries that did not fit (shown as "+N").
+ * @property hiddenMarkers the entries counted in [overflowCount], in display order: not drawn, but read by TalkBack so
+ *   the spoken description lists every entry of the day.
  */
 data class DayCellUi(
     val date: LocalDate,
@@ -50,8 +52,10 @@ data class DayCellUi(
     val isFuture: Boolean,
     val markers: List<MarkerUi>,
     val overflowCount: Int,
+    val hiddenMarkers: List<MarkerUi> = emptyList(),
 )
 
+/** One marker shown in a calendar day cell. */
 sealed interface MarkerUi {
     /** An event type's state on a day. NOT_HAPPENED is drawn desaturated + struck through. */
     data class Event(
@@ -67,6 +71,7 @@ sealed interface MarkerUi {
     data class Custom(val id: String, val text: String) : MarkerUi
 }
 
+/** Items listed in the preview of one day. */
 data class DayPreviewUi(
     val date: LocalDate,
     val items: List<MarkerUi>,

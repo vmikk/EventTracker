@@ -29,6 +29,7 @@ fun swipeAction(totalDrag: Float, threshold: Float = SWIPE_THRESHOLD_PX): SwipeA
 /** Material date pickers work with UTC midnight timestamps. */
 fun LocalDate.toPickerMillis(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
 
+/** Converts a date picker's UTC epoch-milliseconds value to a [LocalDate]. */
 fun pickerMillisToDate(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
 
 /** The range chosen in the picker; a lone start date means a single-day range. Null when nothing is selected. */

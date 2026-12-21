@@ -5,6 +5,7 @@
     android:configure="dev.vmikk.eventtracker.widget.config.WidgetConfigActivity"
     android:description="@string/widget_today_description"
     android:initialLayout="@layout/glance_default_loading_layout"
+    android:previewImage="@drawable/widget_today_preview"
     android:minWidth="180dp"
     android:minHeight="110dp"
     android:minResizeWidth="110dp"

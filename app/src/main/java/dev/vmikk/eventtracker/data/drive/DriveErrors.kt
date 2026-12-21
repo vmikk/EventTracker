@@ -15,6 +15,7 @@ internal fun DriveApiException.toProblem(): DestinationProblem = when {
     else -> DestinationProblem.FAILED
 }
 
+/** Maps a [DriveAuthorization] that is not granted to the backup problem it represents. */
 internal fun authProblem(authorization: DriveAuthorization): DestinationProblem = when (authorization) {
     is DriveAuthorization.Granted -> error("Granted is not a problem")
     is DriveAuthorization.NeedsConsent, DriveAuthorization.Cancelled -> DestinationProblem.AUTH_REQUIRED

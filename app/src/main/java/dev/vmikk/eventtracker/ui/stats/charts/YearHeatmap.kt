@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -99,13 +100,22 @@ fun YearHeatmap(
     modifier: Modifier = Modifier,
 ) {
     val summary = summarizeHeatmap(days)
+    val locale = LocalConfiguration.current.locales[0]
+    val resources = LocalResources.current
+    val months = happenedByMonth(days).joinToString(", ") { (month, count) ->
+        resources.getString(
+            R.string.stats_detail_heatmap_month_item,
+            month.getDisplayName(TextStyle.SHORT, locale),
+            count,
+        )
+    }
     val description = stringResource(
         R.string.stats_detail_heatmap_description,
         year,
         summary.happened,
         summary.notHappened,
         summary.unset,
-    )
+    ) + ". " + stringResource(R.string.stats_detail_heatmap_months, months)
     val palette = rememberPalette(color)
     Column(modifier) {
         HeatmapGrid(year, days, weekStart, palette, scrollToEnd, description)

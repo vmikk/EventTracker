@@ -4,8 +4,10 @@ import dev.vmikk.eventtracker.domain.backup.BackupIssue
 import java.time.DayOfWeek
 import java.time.LocalTime
 
+/** Appearance choice; [SYSTEM] follows the device setting. */
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+/** How often scheduled automatic backups run. */
 enum class BackupFrequency { DAILY, WEEKLY }
 
 /**

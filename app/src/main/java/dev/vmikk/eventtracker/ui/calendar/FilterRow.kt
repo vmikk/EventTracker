@@ -42,7 +42,7 @@ fun FilterRow(
                 selected = type.id in activeFilter,
                 onClick = { onToggle(type.id) },
                 label = { Text(type.name) },
-                leadingIcon = { EventTypeIcon(type.emoji, type.color, size = 20.dp) },
+                leadingIcon = { EventTypeIcon(type.emoji, type.color, size = 20.dp, label = type.name) },
             )
         }
     }

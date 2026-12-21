@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
+/** Root UI state: [Loading] until settings are read, then [Ready] with the theme and onboarding flags. */
 sealed interface MainUiState {
     data object Loading : MainUiState
     data class Ready(val themeMode: ThemeMode, val dynamicColor: Boolean, val onboardingDone: Boolean) : MainUiState

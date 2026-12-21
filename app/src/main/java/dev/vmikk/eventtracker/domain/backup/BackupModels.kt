@@ -24,9 +24,11 @@ enum class BackupProblem {
     INVALID_CONTENT,
 }
 
+/** Failure while reading or restoring a backup, classified by [BackupProblem]. */
 class BackupException(val problem: BackupProblem, message: String? = null, cause: Throwable? = null) :
     Exception(message ?: problem.name, cause)
 
+/** How a restore combines the backup with the data already on the device. */
 enum class RestoreMode {
     /** Delete all tracked data, then insert the backup's data (and apply its portable settings). */
     REPLACE,

@@ -12,6 +12,7 @@ import dev.vmikk.eventtracker.domain.model.EventType
 import dev.vmikk.eventtracker.domain.model.PropertyValue
 import dev.vmikk.eventtracker.domain.model.normalizeCustomText
 
+/** Converts this row to its domain model, attaching the given [properties]. */
 fun EventTypeEntity.toDomain(properties: List<EventProperty> = emptyList()) = EventType(
     id = id,
     name = name,
@@ -38,10 +39,13 @@ fun EventType.toEntity() = EventTypeEntity(
     updatedAt = updatedAt,
 )
 
+/** Converts this row to its domain model. */
 fun CategoryEntity.toDomain() = Category(id = id, name = name, sortOrder = sortOrder)
 
+/** Converts this domain model to its Room row. */
 fun Category.toEntity() = CategoryEntity(id = id, name = name, sortOrder = sortOrder)
 
+/** Converts this row to its domain model, attaching the given property [values]. */
 fun DayEntryEntity.toDomain(values: Map<String, PropertyValue> = emptyMap()) = DayEntry(
     epochDay = epochDay,
     eventTypeId = eventTypeId,
@@ -62,6 +66,7 @@ fun DayEntry.toEntity() = DayEntryEntity(
     updatedAt = updatedAt,
 )
 
+/** Converts this row to its domain model. */
 fun CustomEntryEntity.toDomain() = CustomEntry(
     id = id,
     epochDay = epochDay,

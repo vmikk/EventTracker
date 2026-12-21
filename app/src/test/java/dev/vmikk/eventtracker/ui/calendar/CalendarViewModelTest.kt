@@ -202,6 +202,55 @@ class CalendarViewModelTest {
     }
 
     @Test
+    fun `two-pane day click selects without sheet`() = runTest {
+        val vm = started(viewModel())
+        vm.onPaneModeChanged(true)
+        val date = LocalDate.of(2027, 1, 2)
+        vm.onDayClick(date)
+        assertEquals(date, vm.uiState.value.selectedDate)
+        assertEquals(YearMonth.of(2027, 1), vm.uiState.value.visibleMonth)
+        assertNull(vm.uiState.value.sheetDate)
+    }
+
+    @Test
+    fun `switching to two-pane closes open sheet and keeps selection, switching back does not reopen`() = runTest {
+        val vm = started(viewModel())
+        val date = LocalDate.of(2026, 12, 3)
+        vm.onDayClick(date)
+        assertEquals(date, vm.uiState.value.sheetDate)
+        vm.onPaneModeChanged(true)
+        assertNull(vm.uiState.value.sheetDate)
+        assertEquals(date, vm.uiState.value.selectedDate)
+        vm.onPaneModeChanged(true)
+        vm.onPaneModeChanged(false)
+        assertNull(vm.uiState.value.sheetDate)
+        assertEquals(date, vm.uiState.value.selectedDate)
+        vm.onDayClick(date)
+        assertEquals(date, vm.uiState.value.sheetDate)
+    }
+
+    @Test
+    fun `two-pane today click selects today without sheet`() = runTest {
+        val vm = started(viewModel())
+        vm.onPaneModeChanged(true)
+        vm.onDayClick(LocalDate.of(2027, 2, 1))
+        vm.onTodayClick(openSheet = true)
+        assertEquals(today, vm.uiState.value.selectedDate)
+        assertEquals(YearMonth.of(2026, 12), vm.uiState.value.visibleMonth)
+        assertNull(vm.uiState.value.sheetDate)
+    }
+
+    @Test
+    fun `two-pane sheet date change moves selection without sheet`() = runTest {
+        val vm = started(viewModel())
+        vm.onPaneModeChanged(true)
+        vm.onSheetDateChange(LocalDate.of(2027, 2, 1))
+        assertEquals(LocalDate.of(2027, 2, 1), vm.uiState.value.selectedDate)
+        assertEquals(YearMonth.of(2027, 2), vm.uiState.value.visibleMonth)
+        assertNull(vm.uiState.value.sheetDate)
+    }
+
+    @Test
     fun `filter toggle and clear`() = runTest {
         val a = store.addType("A")
         val b = store.addType("B")

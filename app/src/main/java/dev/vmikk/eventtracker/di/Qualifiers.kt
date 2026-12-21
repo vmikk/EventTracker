@@ -2,10 +2,12 @@ package dev.vmikk.eventtracker.di
 
 import javax.inject.Qualifier
 
+/** Qualifier for the IO-bound [CoroutineDispatcher]. */
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
 annotation class IoDispatcher
 
+/** Qualifier for the default, CPU-bound [CoroutineDispatcher]. */
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
 annotation class DefaultDispatcher

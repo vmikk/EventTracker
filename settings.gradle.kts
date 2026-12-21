@@ -24,4 +24,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "EventTracker"
 include(":app")
+include(":baselineprofile")
  

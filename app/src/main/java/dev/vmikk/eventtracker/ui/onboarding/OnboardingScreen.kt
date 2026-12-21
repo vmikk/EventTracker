@@ -42,8 +42,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Density
@@ -85,9 +89,10 @@ fun OnboardingScreen(
     )
 }
 
+/** Stateless content of the onboarding screen. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun OnboardingContent(
+internal fun OnboardingContent(
     onSkip: () -> Unit,
     onFinish: (openBackup: Boolean) -> Unit,
     modifier: Modifier = Modifier,
@@ -149,8 +154,9 @@ private fun rememberReduceMotion(): Boolean {
     }
 }
 
+/** One onboarding page (emoji, title + body, illustration); [index] is 0-based. */
 @Composable
-private fun OnboardingPage(index: Int) {
+internal fun OnboardingPage(index: Int) {
     when (index) {
         0 -> PageScaffold(
             R.string.onboarding_track_emoji,
@@ -190,16 +196,24 @@ private fun PageScaffold(emojiRes: Int, titleRes: Int, bodyRes: Int, illustratio
             fontSize = 96.sp,
             modifier = Modifier.clearAndSetSemantics {},
         )
-        Text(
-            text = stringResource(titleRes),
-            style = MaterialTheme.typography.headlineMedium,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            text = stringResource(bodyRes),
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
-        )
+        // Title + body are one TalkBack node ("title, body"); the illustration below stays separately focusable.
+        Column(
+            modifier = Modifier.semantics(mergeDescendants = true) {},
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(
+                text = stringResource(titleRes),
+                style = MaterialTheme.typography.headlineMedium,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                text = stringResource(bodyRes),
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
+            )
+        }
         illustration()
     }
 }
@@ -267,7 +281,10 @@ private fun sampleTypes(): List<EventType> {
 private fun PageIndicator(current: Int, modifier: Modifier = Modifier) {
     val description = stringResource(R.string.onboarding_page_indicator, current + 1, PAGE_COUNT)
     Row(
-        modifier.clearAndSetSemantics { contentDescription = description },
+        modifier.clearAndSetSemantics {
+            contentDescription = description
+            liveRegion = LiveRegionMode.Polite
+        },
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -4,6 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
+/** Room row of a [Category]. */
 @Entity(tableName = "category")
 data class CategoryEntity(
     @PrimaryKey val id: String,

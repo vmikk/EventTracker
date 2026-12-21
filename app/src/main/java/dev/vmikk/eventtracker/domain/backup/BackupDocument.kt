@@ -12,9 +12,13 @@ import kotlinx.serialization.json.JsonObject
  * validation as a clear "invalid content" error instead of a serialization exception. Dates are ISO yyyy-MM-dd.
  */
 
+/** Value of the `format` field that identifies an EventTracker backup. */
 const val BACKUP_FORMAT = "eventtracker-backup"
+
+/** Schema version written by this app; newer files are rejected on restore. */
 const val BACKUP_SCHEMA_VERSION = 1
 
+/** Root object of a backup JSON file. */
 @Serializable
 data class BackupDocument(
     val format: String = BACKUP_FORMAT,
@@ -33,9 +37,11 @@ data class BackupDocument(
 @Serializable
 data class BackupAppInfo(val versionName: String? = null, val dbVersion: Int? = null)
 
+/** Backup form of a [Category]. */
 @Serializable
 data class BackupCategory(val id: String, val name: String, val sortOrder: Int = 0)
 
+/** Backup form of an [EventType]. */
 @Serializable
 data class BackupEventType(
     val id: String,
@@ -50,6 +56,7 @@ data class BackupEventType(
     val properties: List<BackupProperty> = emptyList(),
 )
 
+/** Backup form of an event property. */
 @Serializable
 data class BackupProperty(
     val id: String,
@@ -66,9 +73,11 @@ data class BackupProperty(
     val options: List<BackupOption> = emptyList(),
 )
 
+/** Backup form of a property option. */
 @Serializable
 data class BackupOption(val id: String, val label: String, val sortOrder: Int = 0, val archived: Boolean = false)
 
+/** Backup form of a day entry. */
 @Serializable
 data class BackupDayEntry(
     /** ISO yyyy-MM-dd. */
@@ -93,6 +102,7 @@ data class BackupValue(
     val text: String? = null,
 )
 
+/** Backup form of a custom entry. */
 @Serializable
 data class BackupCustomEntry(
     val id: String,

@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Color
 
 // Fallback palette (seed: deep teal #006A6A) used when dynamic color is off.
 
+/** Fallback light color scheme, used when dynamic color is off. */
 internal val LightColors = lightColorScheme(
     primary = Color(0xFF006A6A),
     onPrimary = Color(0xFFFFFFFF),
@@ -39,6 +40,7 @@ internal val LightColors = lightColorScheme(
     inversePrimary = Color(0xFF80D5D4),
 )
 
+/** Fallback dark color scheme, used when dynamic color is off. */
 internal val DarkColors = darkColorScheme(
     primary = Color(0xFF80D5D4),
     onPrimary = Color(0xFF003737),

@@ -37,7 +37,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -49,6 +48,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -62,6 +63,7 @@ import dev.vmikk.eventtracker.domain.backup.BackupTarget
 import dev.vmikk.eventtracker.domain.backup.DestinationProblem
 import dev.vmikk.eventtracker.domain.backup.RestoreMode
 import dev.vmikk.eventtracker.domain.model.BackupFrequency
+import dev.vmikk.eventtracker.ui.settings.SwitchItem
 import dev.vmikk.eventtracker.ui.theme.TrackerTheme
 import java.time.Instant
 import java.time.LocalDate
@@ -101,6 +103,7 @@ class BackupActions(
     }
 }
 
+/** Backup screen that connects [BackupViewModel] state and actions to [BackupContent]. */
 @Composable
 fun BackupScreen(onBack: () -> Unit, modifier: Modifier = Modifier, viewModel: BackupViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -161,6 +164,7 @@ fun BackupScreen(onBack: () -> Unit, modifier: Modifier = Modifier, viewModel: B
     BackupContent(state = state, actions = actions, modifier = modifier)
 }
 
+/** Stateless content of the backup screen. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BackupContent(state: BackupUiState, actions: BackupActions, modifier: Modifier = Modifier) {
@@ -277,26 +281,16 @@ private fun LazyListScope.backUpNowItem(state: BackupUiState, actions: BackupAct
 private fun LazyListScope.encryptionSection(state: BackupUiState, actions: BackupActions) {
     item { SectionHeader(stringResource(R.string.backup_section_encryption)) }
     item {
-        ListItem(
+        SwitchItem(
+            icon = Icons.Outlined.Lock,
+            title = stringResource(R.string.backup_encrypt),
+            summary = stringResource(
+                if (state.encrypted) R.string.backup_encrypt_summary_on else R.string.backup_encrypt_summary_off,
+            ),
             checked = state.encrypted,
             onCheckedChange = actions.onEncryptionSwitch,
             enabled = !state.busy,
-            supportingContent = {
-                Text(
-                    stringResource(
-                        if (state.encrypted) {
-                            R.string.backup_encrypt_summary_on
-                        } else {
-                            R.string.backup_encrypt_summary_off
-                        },
-                    ),
-                )
-            },
-            leadingContent = { Icon(Icons.Outlined.Lock, contentDescription = null) },
-            trailingContent = { Switch(checked = state.encrypted, onCheckedChange = null) },
-        ) {
-            Text(stringResource(R.string.backup_encrypt))
-        }
+        )
     }
     if (state.encrypted) {
         item {
@@ -407,13 +401,14 @@ private fun LazyListScope.restoreItems(items: List<BackupItem>, state: BackupUiS
     }
 }
 
+/** Section title used on the backup screen. */
 @Composable
 internal fun SectionHeader(title: String) {
     Text(
         text = title,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp),
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp).semantics { heading() },
     )
 }
 
@@ -474,14 +469,20 @@ private fun targetName(target: BackupTarget): Int = when (target) {
     BackupTarget.FOLDER -> R.string.backup_target_folder
 }
 
+/** Formats an instant as a localized medium date and short time in [zone]. */
 internal fun formatDateTime(at: Instant, zone: ZoneId): String =
     DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withZone(zone).format(at)
 
+/** Formats a date with the localized medium date style. */
 internal fun formatDate(date: LocalDate): String = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(date)
 
+/** Fixed time zone used by the backup preview states. */
 internal val previewZone = ZoneId.of("UTC")
+
+/** Fixed instant used by the backup preview states. */
 internal val previewTime = Instant.parse("2026-12-19T21:00:00Z")
 
+/** Sample [BackupUiState] for previews. */
 internal fun previewState(folder: Boolean = true, encrypted: Boolean = false, busy: Boolean = false) = BackupUiState(
     isLoading = false,
     folderUri = if (folder) "content://tree" else null,

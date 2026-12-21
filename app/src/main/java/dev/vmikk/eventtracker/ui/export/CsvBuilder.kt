@@ -29,6 +29,7 @@ interface CsvBuilder {
     ): String
 }
 
+/** Default [CsvBuilder] that delegates to [CsvExport]. */
 class DefaultCsvBuilder @Inject constructor() : CsvBuilder {
     override fun wide(
         types: List<EventType>,

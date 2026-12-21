@@ -132,6 +132,7 @@ class LocalFolderDestination(
     }
 }
 
+/** Creates a [LocalFolderDestination] for a folder picked with the system document picker. */
 class LocalFolderDestinationFactory @Inject constructor(
     @param:ApplicationContext private val context: Context,
     @param:IoDispatcher private val io: CoroutineDispatcher,

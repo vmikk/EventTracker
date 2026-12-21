@@ -18,17 +18,33 @@ fun cellHeightDp(availableDp: Float, fontScale: Float): Float {
     return (availableDp / GRID_WEEKS).coerceIn(MIN_CELL_DP * scale, MAX_CELL_DP * scale)
 }
 
-/** How many marker slots fit in a [widthDp] × [heightDp] area (at most two rows). */
-fun markerCapacity(widthDp: Float, heightDp: Float, markerDp: Float, gapDp: Float): Int {
+/** Marker rows a cell may use at most. */
+const val MAX_MARKER_ROWS = 2
+
+/** How many marker columns fit in [widthDp] (0 when not even one does). */
+fun markerColumns(widthDp: Float, markerDp: Float, gapDp: Float): Int {
     if (markerDp <= 0f) return 0
-    val columns = ((widthDp + gapDp) / (markerDp + gapDp)).toInt()
-    val rows = min(2, ((heightDp + gapDp) / (markerDp + gapDp)).toInt())
-    return max(0, columns) * max(0, rows)
+    return max(0, ((widthDp + gapDp) / (markerDp + gapDp)).toInt())
 }
 
+/** How many marker rows (at most [MAX_MARKER_ROWS]) fit in [heightDp] (0 when not even one does). */
+fun markerRows(heightDp: Float, markerDp: Float, gapDp: Float): Int {
+    if (markerDp <= 0f) return 0
+    return max(0, min(MAX_MARKER_ROWS, ((heightDp + gapDp) / (markerDp + gapDp)).toInt()))
+}
+
+/** How many marker slots fit in a [widthDp] × [heightDp] area (at most two rows). */
+fun markerCapacity(widthDp: Float, heightDp: Float, markerDp: Float, gapDp: Float): Int =
+    markerColumns(widthDp, markerDp, gapDp) * markerRows(heightDp, markerDp, gapDp)
+
+/** Markers that fit a cell, plus the number hidden behind the "+N" badge. */
 data class FittedMarkers(val shown: List<MarkerUi>, val overflow: Int)
 
-/** Reduces [markers] (+[overflowCount] already hidden) to what fits in [capacity] slots, reserving room for "+N". */
+/**
+ * Reduces [markers] (+[overflowCount] already hidden) to what fits in [capacity] slots, reserving one slot for "+N".
+ * Invariant: `overflow == 0` only when nothing is hidden, so the badge is shown whenever entries are hidden
+ * (callers show at least one slot, see [FittedMarkers.overflow]).
+ */
 fun fitMarkers(markers: List<MarkerUi>, overflowCount: Int, capacity: Int): FittedMarkers {
     if (overflowCount == 0 && markers.size <= capacity) return FittedMarkers(markers, 0)
     val shown = markers.take((capacity - BADGE_SLOTS).coerceAtLeast(0))

@@ -8,6 +8,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.vmikk.eventtracker.domain.lock.AppLockAvailability
 import javax.inject.Inject
 
+/** [AppLockAvailability] that checks for biometric or device-credential support. */
 class BiometricAppLockAvailability @Inject constructor(
     @param:ApplicationContext private val context: Context,
 ) : AppLockAvailability {

@@ -77,6 +77,7 @@ class MonthGridTest {
         val cell = grid(DayOfWeek.MONDAY, mapOf(today to markers), max = 3).weeks.flatten().first { it.isToday }
         assertEquals(3, cell.markers.size)
         assertEquals(2, cell.overflowCount)
+        assertEquals(markers.drop(3), cell.hiddenMarkers)
         val roomy = grid(DayOfWeek.MONDAY, mapOf(today to markers), max = 6).weeks.flatten().first { it.isToday }
         assertEquals(5, roomy.markers.size)
         assertEquals(0, roomy.overflowCount)

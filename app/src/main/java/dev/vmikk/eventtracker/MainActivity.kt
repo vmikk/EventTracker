@@ -17,6 +17,7 @@ import dev.vmikk.eventtracker.ui.lock.AppLockGate
 import dev.vmikk.eventtracker.ui.theme.TrackerTheme
 import dev.vmikk.eventtracker.ui.theme.isDark
 
+/** Single activity that hosts the Compose UI. */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels()

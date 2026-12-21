@@ -56,10 +56,14 @@ enum class DestinationProblem {
     FAILED,
 }
 
+/** Failure of a [BackupDestination] operation, classified by [DestinationProblem]. */
 class DestinationException(val problem: DestinationProblem, message: String? = null, cause: Throwable? = null) :
     Exception(message ?: problem.name, cause)
 
+/** Extension of backup files, without the leading dot. */
 const val BACKUP_FILE_EXTENSION = "etbk"
+
+/** MIME type used when creating a backup file. */
 const val BACKUP_FILE_MIME = "application/octet-stream"
 
 private val fileNameTime = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmmss")
@@ -68,6 +72,7 @@ private val fileNameTime = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmmss")
 fun backupFileName(at: Instant, zone: ZoneId): String =
     "eventtracker-${LocalDateTime.ofInstant(at, zone).format(fileNameTime)}.$BACKUP_FILE_EXTENSION"
 
+/** Whether [name] looks like a file name made by [backupFileName]. */
 fun isBackupFileName(name: String): Boolean =
     name.startsWith("eventtracker-") && name.endsWith(".$BACKUP_FILE_EXTENSION")
 

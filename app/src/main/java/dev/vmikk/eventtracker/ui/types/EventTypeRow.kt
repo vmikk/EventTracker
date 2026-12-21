@@ -73,7 +73,7 @@ fun EventTypeRow(
                 },
             )
         },
-        leadingContent = { EventTypeIcon(emoji = type.emoji, color = type.color, size = 40.dp) },
+        leadingContent = { EventTypeIcon(emoji = type.emoji, color = type.color, size = 40.dp, label = type.name) },
         supportingContent = supportingText(row)?.let { text ->
             { Text(text, maxLines = 2, overflow = TextOverflow.Ellipsis) }
         },
@@ -141,6 +141,7 @@ fun DragHandleIcon(typeName: String, modifier: Modifier = Modifier) {
     }
 }
 
+/** Sample data for [EventTypeRow] previews. */
 internal fun previewType(
     id: String,
     name: String,

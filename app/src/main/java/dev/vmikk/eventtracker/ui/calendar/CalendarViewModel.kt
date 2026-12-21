@@ -69,6 +69,9 @@ class CalendarViewModel @Inject constructor(
 
     private val user = MutableStateFlow(restoreUserState())
 
+    /** Two-pane layout active (see [onPaneModeChanged]); deliberately not saved. */
+    private var inlinePane = false
+
     private val reference: Flow<Reference> = combine(
         eventTypeRepository.observeEventTypes(includeArchived = true),
         dayEntryRepository.observeHappenedCounts(),
@@ -156,7 +159,7 @@ class CalendarViewModel @Inject constructor(
 
     /** Tap on a day: selects it and opens its day sheet. */
     fun onDayClick(date: LocalDate) = updateUser {
-        it.copy(selectedDate = date, sheetDate = date, visibleMonth = YearMonth.from(date))
+        it.copy(selectedDate = date, sheetDate = sheetFor(date), visibleMonth = YearMonth.from(date))
     }
 
     /** Long press on a day: opens its quick action menu. */
@@ -171,7 +174,7 @@ class CalendarViewModel @Inject constructor(
             it.copy(
                 visibleMonth = YearMonth.from(today),
                 selectedDate = today,
-                sheetDate = if (openSheet) today else it.sheetDate,
+                sheetDate = if (openSheet) sheetFor(today) else it.sheetDate,
             )
         }
     }
@@ -195,10 +198,30 @@ class CalendarViewModel @Inject constructor(
 
     /** The day sheet navigated to another date (prev/next arrows). */
     fun onSheetDateChange(date: LocalDate) = updateUser {
-        it.copy(sheetDate = date, selectedDate = date, visibleMonth = YearMonth.from(date))
+        it.copy(sheetDate = sheetFor(date), selectedDate = date, visibleMonth = YearMonth.from(date))
     }
 
     fun onSheetDismiss() = updateUser { it.copy(sheetDate = null) }
+
+    /**
+     * The layout reports whether the selected day is shown inline next to the calendar (two-pane, see
+     * `WindowLayout.twoPane`) instead of in the modal day sheet. Called on every layout change, also with an
+     * unchanged value. Two-pane contract (T6.1):
+     * - while [twoPane], `sheetDate` is always null: [onDayClick], [onTodayClick] (also with `openSheet = true`) and
+     *   [onSheetDateChange] only select the date (moving `visibleMonth` exactly as they do today); the inline pane
+     *   shows `selectedDate`;
+     * - switching to two-pane while a sheet is open closes it (its date already is the selected date, so the pane
+     *   shows the same day);
+     * - switching back to single-pane never opens the sheet by itself;
+     * - the mode is not saved in [SavedStateHandle] (the layout reports it again after recreation).
+     */
+    fun onPaneModeChanged(twoPane: Boolean) {
+        inlinePane = twoPane
+        if (twoPane && user.value.sheetDate != null) updateUser { it.copy(sheetDate = null) }
+    }
+
+    /** The sheet date to store when opening the sheet for [date]: none while the day is shown inline. */
+    private fun sheetFor(date: LocalDate): LocalDate? = if (inlinePane) null else date
 
     private fun updateUser(transform: (UserState) -> UserState) {
         val updated = user.updateAndGet(transform)

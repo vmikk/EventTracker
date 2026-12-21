@@ -19,4 +19,5 @@ interface PassphraseStore {
     suspend fun clear()
 }
 
+/** Minimum length of a backup passphrase. */
 const val MIN_PASSPHRASE_LENGTH = 8

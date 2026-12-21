@@ -59,6 +59,7 @@ fun heatmapMonthLabels(year: Int, weekStart: DayOfWeek, minColumnGap: Int = 3): 
 /** Visual category of a heatmap cell; the HAPPENED levels grow with the day's count (1, 2, 3 or more). */
 enum class HeatLevel { FUTURE, UNSET, NOT_HAPPENED, HAPPENED_1, HAPPENED_2, HAPPENED_3 }
 
+/** Maps a heatmap day to its [HeatLevel]. */
 fun heatLevel(day: HeatDay): HeatLevel = when {
     day.future -> HeatLevel.FUTURE
 
@@ -76,6 +77,7 @@ fun heatLevel(day: HeatDay): HeatLevel = when {
 /** Day counts of a heatmap year; future days are not counted. */
 data class HeatmapSummary(val happened: Int, val notHappened: Int, val unset: Int)
 
+/** Counts the happened and not-happened days of a heatmap. */
 fun summarizeHeatmap(days: List<HeatDay>): HeatmapSummary {
     val levels = days.map(::heatLevel)
     return HeatmapSummary(
@@ -84,6 +86,11 @@ fun summarizeHeatmap(days: List<HeatDay>): HeatmapSummary {
         unset = levels.count { it == HeatLevel.UNSET },
     )
 }
+
+/** Number of days that happened in each month of [days], in calendar order; months without days are omitted. */
+fun happenedByMonth(days: List<HeatDay>): List<Pair<java.time.Month, Int>> = days
+    .groupBy { it.date.month }
+    .map { (month, monthDays) -> month to monthDays.count { heatLevel(it) >= HeatLevel.HAPPENED_1 } }
 
 /** Cell edge [cell] and whether the grid has to scroll horizontally because the cells would be below the minimum. */
 data class HeatmapSizing(val cell: Float, val scrolls: Boolean)

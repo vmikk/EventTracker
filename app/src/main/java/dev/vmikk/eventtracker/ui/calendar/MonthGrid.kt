@@ -10,10 +10,15 @@ import java.time.temporal.TemporalAdjusters
 import java.time.temporal.WeekFields
 import java.util.Locale
 
-/** Pure calendar computations (no Android, no coroutines) used by [CalendarViewModel]. */
+// Pure calendar computations (no Android, no coroutines) used by [CalendarViewModel].
 
+/** Number of week rows in a month grid. */
 const val GRID_WEEKS = 6
+
+/** Number of day columns in a month grid. */
 const val GRID_DAYS_PER_WEEK = 7
+
+/** Default number of quick-log types offered for one day. */
 const val QUICK_TYPES_LIMIT = 3
 
 /** The configured week start, or the locale's first day of week when the setting is `null`. */
@@ -57,6 +62,7 @@ fun buildMonthGrid(
                 isFuture = date.isAfter(today),
                 markers = all.take(limit),
                 overflowCount = (all.size - limit).coerceAtLeast(0),
+                hiddenMarkers = all.drop(limit),
             )
         }
     }

@@ -69,7 +69,7 @@ private fun QuickMenu(menu: QuickMenuUi, onQuickToggle: (LocalDate, String) -> U
                         ),
                     )
                 },
-                leadingIcon = { EventTypeIcon(item.type.emoji, item.type.color) },
+                leadingIcon = { EventTypeIcon(item.type.emoji, item.type.color, label = item.type.name) },
                 onClick = { onQuickToggle(menu.date, item.type.id) },
             )
         }

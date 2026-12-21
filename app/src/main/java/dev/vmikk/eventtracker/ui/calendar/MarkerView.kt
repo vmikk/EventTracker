@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -25,6 +26,8 @@ import dev.vmikk.eventtracker.ui.components.EventTypeIcon
 private const val NOT_HAPPENED_ALPHA = 0.7f
 private const val STRIKE_LOW = 0.85f
 private const val STRIKE_HIGH = 0.15f
+private const val STRIKE_DP = 1.75f
+private const val STRIKE_OUTLINE_DP = 3.5f
 
 /**
  * One marker: emoji or colored dot for event types, a neutral ring for custom entries.
@@ -36,12 +39,12 @@ internal fun MarkerView(marker: MarkerUi, size: Dp, modifier: Modifier = Modifie
         is MarkerUi.Event -> {
             val strikeColor = MaterialTheme.colorScheme.onSurface
             val effect = if (marker.state == EntryState.NOT_HAPPENED) {
-                Modifier.desaturatedAndStruck(strikeColor)
+                Modifier.desaturatedAndStruck(strikeColor, MaterialTheme.colorScheme.surface)
             } else {
                 Modifier
             }
             Box(modifier.size(size).then(effect)) {
-                EventTypeIcon(marker.emoji, marker.color, size = size)
+                EventTypeIcon(marker.emoji, marker.color, size = size, label = marker.name)
             }
         }
 
@@ -55,7 +58,7 @@ internal fun MarkerView(marker: MarkerUi, size: Dp, modifier: Modifier = Modifie
     }
 }
 
-private fun Modifier.desaturatedAndStruck(strikeColor: Color): Modifier = drawWithContent {
+private fun Modifier.desaturatedAndStruck(strikeColor: Color, outlineColor: Color): Modifier = drawWithContent {
     val paint = Paint().apply {
         colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
         alpha = NOT_HAPPENED_ALPHA
@@ -65,10 +68,9 @@ private fun Modifier.desaturatedAndStruck(strikeColor: Color): Modifier = drawWi
         drawContent()
         canvas.restore()
     }
-    drawLine(
-        color = strikeColor,
-        start = Offset(0f, size.height * STRIKE_LOW),
-        end = Offset(size.width, size.height * STRIKE_HIGH),
-        strokeWidth = 1.5.dp.toPx(),
-    )
+    val start = Offset(0f, size.height * STRIKE_LOW)
+    val end = Offset(size.width, size.height * STRIKE_HIGH)
+    // Contrasting outline under the line keeps the strike visible over any emoji or dot colour.
+    drawLine(outlineColor, start, end, strokeWidth = STRIKE_OUTLINE_DP.dp.toPx(), cap = StrokeCap.Round)
+    drawLine(strikeColor, start, end, strokeWidth = STRIKE_DP.dp.toPx(), cap = StrokeCap.Round)
 }

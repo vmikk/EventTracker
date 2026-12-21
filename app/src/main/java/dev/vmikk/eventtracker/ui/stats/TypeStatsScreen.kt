@@ -47,7 +47,6 @@ import dev.vmikk.eventtracker.domain.model.EventProperty
 import dev.vmikk.eventtracker.domain.model.EventType
 import dev.vmikk.eventtracker.domain.model.PropertyKind
 import dev.vmikk.eventtracker.domain.model.PropertyOption
-import dev.vmikk.eventtracker.domain.stats.BucketSize
 import dev.vmikk.eventtracker.domain.stats.HeatDay
 import dev.vmikk.eventtracker.domain.stats.PeriodKind
 import dev.vmikk.eventtracker.domain.stats.PropertyStats
@@ -99,6 +98,7 @@ fun TypeStatsScreen(
     TypeStatsContent(state, actions, modifier)
 }
 
+/** Stateless content of the type stats screen. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TypeStatsContent(state: TypeStatsUiState, actions: TypeStatsActions, modifier: Modifier = Modifier) {
@@ -139,7 +139,7 @@ fun TypeStatsContent(state: TypeStatsUiState, actions: TypeStatsActions, modifie
             PeriodStepper(period, state.canGoNext, actions.onPreviousPeriod, actions.onNextPeriod)
             SummaryTiles(stats)
             val color = Color(type.color)
-            Section(R.string.stats_detail_section_over_time) { OverTimeChart(period, stats, color) }
+            Section(R.string.stats_detail_section_over_time) { OverTimeChart(type, period, stats, color) }
             Section(R.string.stats_detail_section_weekday) { WeekdaySection(stats, state.weekStart, color) }
             if (stats.properties.isNotEmpty()) {
                 Section(R.string.stats_detail_section_properties) {
@@ -156,7 +156,7 @@ fun TypeStatsContent(state: TypeStatsUiState, actions: TypeStatsActions, modifie
 @Composable
 private fun TypeTitle(type: EventType) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        EventTypeIcon(type.emoji, type.color)
+        EventTypeIcon(type.emoji, type.color, label = type.name)
         Text(type.name, maxLines = 1, modifier = Modifier.padding(start = 12.dp))
     }
 }
@@ -242,20 +242,14 @@ private fun StatTile(label: String, value: String) {
 }
 
 @Composable
-private fun OverTimeChart(period: StatsPeriod, stats: TypeStats, color: Color) {
+private fun OverTimeChart(type: EventType, period: StatsPeriod, stats: TypeStats, color: Color) {
     val locale = LocalConfiguration.current.locales[0]
-    val bucket = stringResource(
-        when (period.bucketSize) {
-            BucketSize.DAY -> R.string.stats_detail_bucket_day
-            BucketSize.WEEK -> R.string.stats_detail_bucket_week
-            BucketSize.MONTH -> R.string.stats_detail_bucket_month
-        },
-    )
+    // "Workout, December 2026: 12 of 31 days"
     val description = stringResource(
         R.string.stats_detail_series_description,
-        stats.happenedDays,
-        stats.applicableDays,
-        bucket,
+        type.name,
+        formatPeriodLabel(period, locale, stringResource(R.string.stats_period_range)),
+        pluralStringResource(R.plurals.stats_days_of, stats.applicableDays, stats.happenedDays, stats.applicableDays),
     )
     Column {
         SeriesBarChart(stats.series, color, description, height = 120.dp)
@@ -340,7 +334,8 @@ private val previewType = EventType(
     updatedAt = 0,
 )
 
-private fun previewState(withData: Boolean): TypeStatsUiState {
+/** Sample [TypeStatsUiState] for previews, with or without data. */
+internal fun previewState(withData: Boolean): TypeStatsUiState {
     val today = LocalDate.of(2026, 12, 17)
     val period = StatsPeriod.containing(PeriodKind.MONTH, today, DayOfWeek.MONDAY)
     val series = (0 until period.dayCount).map { i ->

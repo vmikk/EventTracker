@@ -30,10 +30,7 @@
     <string name="stats_detail_section_properties">Properties</string>
     <string name="stats_detail_section_year">Year</string>
 
-    <string name="stats_detail_series_description">Days it happened: %1$d, counted days: %2$d, grouped by %3$s</string>
-    <string name="stats_detail_bucket_day">day</string>
-    <string name="stats_detail_bucket_week">week</string>
-    <string name="stats_detail_bucket_month">month</string>
+    <string name="stats_detail_series_description">%1$s, %2$s: %3$s</string>
     <string name="stats_detail_weekday_description">Days it happened by weekday: %1$s</string>
     <string name="stats_detail_weekday_item">%1$s %2$d</string>
 
@@ -55,6 +52,8 @@
     <string name="stats_detail_year_previous">Previous year</string>
     <string name="stats_detail_year_next">Next year</string>
     <string name="stats_detail_heatmap_description">Year %1$d. Happened: %2$d, didn\'t happen: %3$d, not recorded: %4$d</string>
+    <string name="stats_detail_heatmap_months">Happened by month: %1$s</string>
+    <string name="stats_detail_heatmap_month_item">%1$s %2$d</string>
     <string name="stats_detail_legend_happened">Happened</string>
     <string name="stats_detail_legend_not_happened">Didn\'t happen</string>
     <string name="stats_detail_legend_unset">Not recorded</string>

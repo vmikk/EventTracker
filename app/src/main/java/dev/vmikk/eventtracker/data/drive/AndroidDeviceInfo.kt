@@ -4,6 +4,7 @@ import android.os.Build
 import dev.vmikk.eventtracker.BuildConfig
 import javax.inject.Inject
 
+/** [DeviceInfo] read from the platform `Build` constants. */
 class AndroidDeviceInfo @Inject constructor() : DeviceInfo {
     override val deviceName: String
         get() {

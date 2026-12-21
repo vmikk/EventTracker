@@ -40,6 +40,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -95,28 +98,9 @@ fun DaySheet(
 ) {
     LaunchedEffect(date) { viewModel.setDate(date) }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val actions = remember(viewModel, date, onDateChange, onDismiss, onManageEventTypes) {
-        DaySheetActions(
-            onPreviousDay = { onDateChange(date.minusDays(1)) },
-            onNextDay = { onDateChange(date.plusDays(1)) },
-            onManageTypes = {
-                onDismiss()
-                onManageEventTypes()
-            },
-            onChipClick = viewModel::onChipClick,
-            onChipLongClick = viewModel::onChipLongClick,
-            onValuesSubmit = viewModel::onValuesSubmit,
-            onValuePromptDismiss = viewModel::onValuePromptDismiss,
-            onDetailSave = viewModel::onDetailSave,
-            onDetailDismiss = viewModel::onDetailDismiss,
-            onCustomInputChange = viewModel::onCustomInputChange,
-            onAddCustom = viewModel::onAddCustom,
-            onSuggestionClick = viewModel::onSuggestionClick,
-            onDeleteCustom = viewModel::onDeleteCustom,
-            onConvertCustom = viewModel::onConvertCustom,
-            onUndoDelete = viewModel::onUndoDelete,
-            onMessageShown = viewModel::onMessageShown,
-        )
+    val actions = rememberDaySheetActions(viewModel, date, onDateChange) {
+        onDismiss()
+        onManageEventTypes()
     }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -128,6 +112,34 @@ fun DaySheet(
     ) {
         DaySheetContent(state = state.copy(date = state.date ?: date), actions = actions)
     }
+}
+
+/** Wires [DaySheetActions] to [viewModel]; shared by [DaySheet] and [DayPane]. */
+@Composable
+internal fun rememberDaySheetActions(
+    viewModel: DaySheetViewModel,
+    date: LocalDate,
+    onDateChange: (LocalDate) -> Unit,
+    onManageTypes: () -> Unit,
+): DaySheetActions = remember(viewModel, date, onDateChange, onManageTypes) {
+    DaySheetActions(
+        onPreviousDay = { onDateChange(date.minusDays(1)) },
+        onNextDay = { onDateChange(date.plusDays(1)) },
+        onManageTypes = onManageTypes,
+        onChipClick = viewModel::onChipClick,
+        onChipLongClick = viewModel::onChipLongClick,
+        onValuesSubmit = viewModel::onValuesSubmit,
+        onValuePromptDismiss = viewModel::onValuePromptDismiss,
+        onDetailSave = viewModel::onDetailSave,
+        onDetailDismiss = viewModel::onDetailDismiss,
+        onCustomInputChange = viewModel::onCustomInputChange,
+        onAddCustom = viewModel::onAddCustom,
+        onSuggestionClick = viewModel::onSuggestionClick,
+        onDeleteCustom = viewModel::onDeleteCustom,
+        onConvertCustom = viewModel::onConvertCustom,
+        onUndoDelete = viewModel::onUndoDelete,
+        onMessageShown = viewModel::onMessageShown,
+    )
 }
 
 /** Stateless sheet body: header, chips, value prompt, custom entries; owns the sheet's own snackbar host. */
@@ -229,12 +241,17 @@ fun DaySheetContent(state: DaySheetUiState, actions: DaySheetActions, modifier: 
 private fun DayHeader(state: DaySheetUiState, actions: DaySheetActions) {
     val locale = LocalConfiguration.current.locales[0]
     val dateText = state.date?.let { remember(it, locale) { formatDayHeader(it, locale) } }.orEmpty()
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = actions.onPreviousDay) {
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.day_previous))
         }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(dateText, style = MaterialTheme.typography.titleLarge)
+            Text(
+                dateText,
+                style = MaterialTheme.typography.titleLarge,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { heading() },
+            )
             if (state.isToday) {
                 Text(
                     stringResource(R.string.day_today),
@@ -265,7 +282,9 @@ private fun EmptyTypesHint(onManage: () -> Unit) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Button(onClick = onManage) { Text(stringResource(R.string.day_no_types_action)) }
+        Button(onClick = onManage, modifier = Modifier.padding(top = 8.dp)) {
+            Text(stringResource(R.string.day_no_types_action))
+        }
     }
 }
 

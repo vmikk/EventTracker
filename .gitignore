@@ -18,3 +18,8 @@ _misc/
 
 # Claude Code agent worktrees
 .claude/worktrees/
+
+# Release signing (never commit keys or their passwords)
+keystore.properties
+*.jks
+*.keystore

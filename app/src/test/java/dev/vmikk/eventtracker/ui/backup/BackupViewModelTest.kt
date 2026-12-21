@@ -19,6 +19,7 @@ import dev.vmikk.eventtracker.domain.model.AppSettings
 import dev.vmikk.eventtracker.domain.model.BackupFrequency
 import dev.vmikk.eventtracker.testing.CallLog
 import dev.vmikk.eventtracker.testing.FakeBackupDestination
+import dev.vmikk.eventtracker.testing.FakeBackupNotifier
 import dev.vmikk.eventtracker.testing.FakeBackupRunner
 import dev.vmikk.eventtracker.testing.FakeBackupService
 import dev.vmikk.eventtracker.testing.FakeDocumentStore
@@ -58,6 +59,7 @@ class BackupViewModelTest {
     private val settings = FakeSettingsRepository(AppSettings(backupFolderUri = FOLDER))
     private val connector = FakeDriveConnector(settings, FakeBackupDestination(log, "drive"))
     private val runner = FakeBackupRunner(log)
+    private val notifier = FakeBackupNotifier()
     private val driveDestination = connector.destination
 
     private fun viewModel(
@@ -65,7 +67,7 @@ class BackupViewModelTest {
         passphrases: FakePassphraseStore = this.passphrases,
         connector: FakeDriveConnector = this.connector,
     ): BackupViewModel {
-        return BackupViewModel(service, passphrases, documents, factory, settings, connector, runner, clock)
+        return BackupViewModel(service, passphrases, documents, factory, settings, connector, runner, notifier, clock)
     }
 
     private fun written(vararg targets: BackupTarget) = BackupRunResult(
@@ -170,6 +172,34 @@ class BackupViewModelTest {
             assertFalse(state().busy)
             onMessageShown()
             assertNull(state().message)
+        }
+    }
+
+    @Test
+    fun `successful manual back up clears the action needed notification`() = runTest {
+        runner.result = written(BackupTarget.FOLDER)
+        val vm = viewModel()
+        vm.collected {
+            onBackUpNow()
+            assertEquals(1, notifier.clears)
+        }
+    }
+
+    @Test
+    fun `failed or partial manual back up keeps the notification`() = runTest {
+        settings.setDriveAccount("me@example.com")
+        runner.result = failedRun(BackupTarget.FOLDER)
+        val vm = viewModel()
+        vm.collected {
+            onBackUpNow()
+            runner.result = written(BackupTarget.FOLDER).let {
+                it.copy(
+                    outcomes =
+                        it.outcomes + (BackupTarget.DRIVE to TargetOutcome.Failed(DestinationProblem.TRANSIENT)),
+                )
+            }
+            onBackUpNow()
+            assertEquals(0, notifier.clears)
         }
     }
 

@@ -38,7 +38,7 @@ fun StatsCard(card: TypeStatsCardUi, onClick: () -> Unit, modifier: Modifier = M
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                EventTypeIcon(type.emoji, type.color, size = 32.dp)
+                EventTypeIcon(type.emoji, type.color, size = 32.dp, label = type.name)
                 Column(Modifier.weight(1f)) {
                     Text(
                         text = type.name,

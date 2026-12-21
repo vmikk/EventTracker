@@ -12,6 +12,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -36,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -46,7 +48,10 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.vmikk.eventtracker.R
 import dev.vmikk.eventtracker.domain.model.EntryState
 import dev.vmikk.eventtracker.domain.model.EventType
@@ -54,6 +59,7 @@ import dev.vmikk.eventtracker.domain.model.next
 import dev.vmikk.eventtracker.ui.components.EventTypeIcon
 import dev.vmikk.eventtracker.ui.theme.TrackerTheme
 
+/** Localized label for an entry [state]; null means no state yet. */
 @Composable
 internal fun stateLabel(state: EntryState?): String = stringResource(
     when (state) {
@@ -142,7 +148,12 @@ fun DayChip(chip: DayChipUi, onClick: () -> Unit, onLongClick: () -> Unit, modif
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            EventTypeIcon(emoji = chip.type.emoji, color = chip.type.color, size = 28.dp)
+            EventTypeIcon(
+                emoji = chip.type.emoji,
+                color = chip.type.color,
+                size = scaledDp(ICON_SP.sp),
+                label = chip.type.name,
+            )
             Text(
                 text = chip.type.name,
                 style = MaterialTheme.typography.titleMedium,
@@ -161,10 +172,20 @@ fun DayChip(chip: DayChipUi, onClick: () -> Unit, onLongClick: () -> Unit, modif
                 )
             }
             Crossfade(targetState = chip.state, label = "chipStateIcon") { state ->
-                Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(scaledDp(STATE_ICON_SP.sp)), contentAlignment = Alignment.Center) {
                     when (state) {
-                        EntryState.HAPPENED -> Icon(Icons.Filled.Check, contentDescription = null)
-                        EntryState.NOT_HAPPENED -> Icon(Icons.Filled.Block, contentDescription = null)
+                        EntryState.HAPPENED -> Icon(
+                            Icons.Filled.Check,
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+
+                        EntryState.NOT_HAPPENED -> Icon(
+                            Icons.Filled.Block,
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+
                         null -> Box(Modifier.width(0.dp))
                     }
                 }
@@ -187,7 +208,13 @@ private fun hapticFor(next: EntryState?): HapticFeedbackType = when (next) {
     null -> HapticFeedbackType.ToggleOff
 }
 
+/** A dp size that grows with the font scale, like [sp] text does. */
+@Composable
+private fun scaledDp(sp: TextUnit): Dp = with(LocalDensity.current) { sp.toDp() }
+
 private val MIN_TOUCH_TARGET = 48.dp
+private const val ICON_SP = 28f
+private const val STATE_ICON_SP = 20f
 private const val HAPPENED_TINT = 0.28f
 private const val POP_FROM = 0.94f
 

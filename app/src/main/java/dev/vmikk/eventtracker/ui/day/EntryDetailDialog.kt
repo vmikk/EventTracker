@@ -61,7 +61,7 @@ fun EntryDetailDialog(
     AlertDialog(
         modifier = modifier,
         onDismissRequest = onDismiss,
-        icon = { EventTypeIcon(editor.type.emoji, editor.type.color, size = 36.dp) },
+        icon = { EventTypeIcon(editor.type.emoji, editor.type.color, size = 36.dp, label = editor.type.name) },
         title = { Text(editor.type.name) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {

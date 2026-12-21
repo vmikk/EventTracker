@@ -5,6 +5,7 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 
+/** Kind of period that a stats view covers. */
 enum class PeriodKind { WEEK, MONTH, YEAR, CUSTOM }
 
 /** Granularity of the bars of a period's series chart. */

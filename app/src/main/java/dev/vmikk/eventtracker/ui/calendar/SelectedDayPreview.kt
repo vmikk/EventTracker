@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -43,7 +44,11 @@ fun SelectedDayPreview(preview: DayPreviewUi, modifier: Modifier = Modifier) {
 
 @Composable
 private fun PreviewRow(item: MarkerUi) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(
+        modifier = Modifier.semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         when (item) {
             is MarkerUi.Event -> {
                 val notHappened = item.state == EntryState.NOT_HAPPENED
@@ -54,13 +59,13 @@ private fun PreviewRow(item: MarkerUi) {
                     textDecoration = if (notHappened) TextDecoration.LineThrough else null,
                     modifier = Modifier.weight(1f),
                 )
-                Text(
-                    stringResource(
-                        if (notHappened) R.string.calendar_state_not_happened else R.string.calendar_state_happened,
-                    ),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                if (notHappened) {
+                    Text(
+                        stringResource(R.string.calendar_state_not_happened),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
 
             is MarkerUi.Custom -> {

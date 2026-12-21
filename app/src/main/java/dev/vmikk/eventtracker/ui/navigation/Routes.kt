@@ -6,9 +6,11 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object CalendarRoute
 
+/** Route to the stats screen. */
 @Serializable
 data object StatsRoute
 
+/** Route to the settings screen. */
 @Serializable
 data object SettingsRoute
 

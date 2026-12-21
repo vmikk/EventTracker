@@ -16,6 +16,7 @@ data class EventTypesUiState(
     val message: EventTypesMessage? = null,
 )
 
+/** One row of the event-types list: the type and its category name, if any. */
 data class EventTypeRowUi(
     val type: EventType,
     val categoryName: String?,
@@ -27,6 +28,7 @@ data class PendingDeleteUi(
     val entryCount: Int,
 )
 
+/** One-off message shown on the event-types list. */
 sealed interface EventTypesMessage {
     /** Unarchive failed because an active type has the same name. */
     data class UnarchiveNameTaken(val name: String) : EventTypesMessage
@@ -57,8 +59,10 @@ data class EventTypeEditUiState(
     val saved: Boolean = false,
 )
 
+/** A category choice in the event-type editor. */
 data class CategoryOptionUi(val id: String, val name: String)
 
+/** Why an event type name is rejected. */
 enum class NameError { BLANK, TAKEN }
 
 /**

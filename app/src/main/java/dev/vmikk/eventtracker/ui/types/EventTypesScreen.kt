@@ -77,6 +77,7 @@ fun EventTypesScreen(
     )
 }
 
+/** Stateless content of the event-types list screen. */
 @Composable
 fun EventTypesContent(
     state: EventTypesUiState,
@@ -117,8 +118,10 @@ fun EventTypesContent(
             )
         },
         floatingActionButton = {
+            val addLabel = stringResource(R.string.types_add)
             ExtendedFloatingActionButton(
                 onClick = onAddType,
+                modifier = Modifier.semantics { contentDescription = addLabel },
                 icon = { Icon(Icons.Filled.Add, contentDescription = null) },
                 text = { Text(stringResource(R.string.types_add)) },
             )

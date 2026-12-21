@@ -37,6 +37,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 
+/** Default [BackupService] that exports and restores backup documents. */
 class DefaultBackupService @Inject constructor(
     private val repository: BackupRepository,
     private val settingsRepository: SettingsRepository,
@@ -94,6 +95,7 @@ class DefaultBackupService @Inject constructor(
 
 private val timeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
+/** Portable subset of [AppSettings] that is stored in a backup. */
 internal fun AppSettings.toBackupSettings() = BackupSettings(
     themeMode = themeMode.name,
     dynamicColor = dynamicColor,
@@ -138,6 +140,7 @@ internal fun BackupDocument.limitedTo(range: ClosedRange<LocalDate>): BackupDocu
     )
 }
 
+/** Summary of a parsed backup document, shown before a restore. */
 internal fun previewOf(document: BackupDocument, encrypted: Boolean): BackupPreview {
     val dates = (document.dayEntries.map { it.date } + document.customEntries.map { it.date })
         .mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }

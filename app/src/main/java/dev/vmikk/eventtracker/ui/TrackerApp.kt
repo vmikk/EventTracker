@@ -1,11 +1,18 @@
 package dev.vmikk.eventtracker.ui
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,12 +26,14 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import dev.vmikk.eventtracker.ui.components.rememberWindowLayout
 import dev.vmikk.eventtracker.ui.navigation.TopLevelDestination
 import dev.vmikk.eventtracker.ui.navigation.TrackerNavHost
 
 /**
- * Root composable: bottom navigation + nav host. The bottom bar is shown only on top-level destinations.
- * Each screen owns its own top app bar and window-inset handling for the top edge.
+ * Root composable: top-level navigation + nav host. The navigation bar is shown only on top-level destinations:
+ * a bottom [NavigationBar] on compact windows, a [NavigationRail] on the start edge from medium width up
+ * ([WindowLayout.useNavigationRail]). Each screen owns its own top app bar and window-inset handling for the top edge.
  */
 @Composable
 fun TrackerApp(
@@ -34,24 +43,23 @@ fun TrackerApp(
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
-    val showBottomBar = currentDestination == null ||
+    val showNavigation = currentDestination == null ||
         TopLevelDestination.entries.any { currentDestination.isOn(it) }
+    val useRail = rememberWindowLayout().useNavigationRail
+    val onNavigate: (TopLevelDestination) -> Unit = { navController.navigateToTopLevel(it) }
 
     Scaffold(
         modifier = modifier,
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
-            if (showBottomBar) {
+            if (showNavigation && !useRail) {
                 NavigationBar {
                     TopLevelDestination.entries.forEach { destination ->
                         val selected = currentDestination?.isOn(destination) == true
                         NavigationBarItem(
                             selected = selected,
-                            onClick = { navController.navigateToTopLevel(destination) },
-                            icon = {
-                                val icon = if (selected) destination.selectedIcon else destination.unselectedIcon
-                                Icon(imageVector = icon, contentDescription = null)
-                            },
+                            onClick = { onNavigate(destination) },
+                            icon = { DestinationIcon(destination, selected) },
                             label = { Text(stringResource(destination.label)) },
                         )
                     }
@@ -59,14 +67,53 @@ fun TrackerApp(
             }
         },
     ) { innerPadding ->
-        TrackerNavHost(
-            navController = navController,
-            startWithOnboarding = startWithOnboarding,
-            modifier = Modifier
+        Row(
+            Modifier
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding),
-        )
+        ) {
+            val railShown = showNavigation && useRail
+            if (railShown) {
+                NavigationRail(
+                    windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start),
+                ) {
+                    Spacer(Modifier.weight(1f))
+                    TopLevelDestination.entries.forEach { destination ->
+                        val selected = currentDestination?.isOn(destination) == true
+                        NavigationRailItem(
+                            selected = selected,
+                            onClick = { onNavigate(destination) },
+                            icon = { DestinationIcon(destination, selected) },
+                            label = { Text(stringResource(destination.label)) },
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
+                }
+            }
+            TrackerNavHost(
+                navController = navController,
+                startWithOnboarding = startWithOnboarding,
+                // The rail already pads for the start-edge system bars / cutout; screens must not pad again.
+                modifier = Modifier
+                    .weight(1f)
+                    .then(
+                        if (railShown) {
+                            Modifier.consumeWindowInsets(
+                                WindowInsets.safeDrawing.only(WindowInsetsSides.Start),
+                            )
+                        } else {
+                            Modifier
+                        },
+                    ),
+            )
+        }
     }
+}
+
+@Composable
+private fun DestinationIcon(destination: TopLevelDestination, selected: Boolean) {
+    val icon = if (selected) destination.selectedIcon else destination.unselectedIcon
+    Icon(imageVector = icon, contentDescription = null)
 }
 
 private fun NavDestination.isOn(destination: TopLevelDestination): Boolean =

@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.vmikk.eventtracker.domain.backup.BackupDestination
 import dev.vmikk.eventtracker.domain.backup.BackupException
 import dev.vmikk.eventtracker.domain.backup.BackupIssue
+import dev.vmikk.eventtracker.domain.backup.BackupNotifier
 import dev.vmikk.eventtracker.domain.backup.BackupProblem
 import dev.vmikk.eventtracker.domain.backup.BackupRunResult
 import dev.vmikk.eventtracker.domain.backup.BackupRunner
@@ -64,6 +65,7 @@ class BackupViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val driveConnector: DriveConnector,
     private val backupRunner: BackupRunner,
+    private val notifier: BackupNotifier,
     private val clock: Clock,
 ) : ViewModel() {
     private data class Local(
@@ -172,7 +174,10 @@ class BackupViewModel @Inject constructor(
     /** Runs the shared backup pipeline for every configured target (folder and/or Drive). */
     fun onBackUpNow() = launchBusy {
         val result = attempt { backupRunner.run(BackupTrigger.MANUAL) }.getOrNull()
-        showMessage(result?.let(::runMessage) ?: BackupMessage.Failed)
+        val message = result?.let(::runMessage) ?: BackupMessage.Failed
+        // A fully successful manual run resolves any "action needed" notification that is still showing.
+        if (message is BackupMessage.BackupRun && message.failed.isEmpty()) notifier.clear()
+        showMessage(message)
         reloadAllBackups()
     }
 
