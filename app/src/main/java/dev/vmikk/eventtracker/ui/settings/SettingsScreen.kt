@@ -11,6 +11,7 @@ import android.provider.Settings
 import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -18,6 +19,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,6 +41,9 @@ import dev.vmikk.eventtracker.R
 import dev.vmikk.eventtracker.domain.model.ThemeMode
 import dev.vmikk.eventtracker.tile.QuickLogTileService
 import dev.vmikk.eventtracker.tile.QuickTileComponent
+import dev.vmikk.eventtracker.ui.components.EmojiRain
+import dev.vmikk.eventtracker.ui.components.RainItem
+import dev.vmikk.eventtracker.ui.components.rememberReduceMotion
 import dev.vmikk.eventtracker.ui.theme.TrackerTheme
 import java.time.DayOfWeek
 import java.time.LocalTime
@@ -92,14 +98,40 @@ fun SettingsScreen(
         onAppLockToggled = viewModel::onAppLockToggled,
         onOpenBackup = onOpenBackup,
         onOpenExport = onOpenExport,
+        onVersionTap = viewModel::onVersionTap,
     )
-    SettingsContent(
-        state = state,
-        notificationsGranted = notificationsGranted,
-        actions = actions,
-        snackbarHostState = snackbarHostState,
-        modifier = modifier,
-    )
+    Box(modifier) {
+        SettingsContent(
+            state = state,
+            notificationsGranted = notificationsGranted,
+            actions = actions,
+            snackbarHostState = snackbarHostState,
+        )
+        if (state.versionEggActive) {
+            VersionEgg(
+                types = state.activeTypes,
+                onStart = {
+                    scope.launch { snackbarHostState.showSnackbar(resources.getString(R.string.settings_version_egg)) }
+                },
+                onFinished = viewModel::onVersionEggFinished,
+            )
+        }
+    }
+}
+
+/** The version easter egg: a snackbar ([onStart]) and the user's own event types raining over the screen. */
+@Composable
+private fun VersionEgg(types: List<TileTypeUi>, onStart: () -> Unit, onFinished: () -> Unit) {
+    val showRain = !rememberReduceMotion() && types.isNotEmpty()
+    LaunchedEffect(Unit) {
+        onStart()
+        if (!showRain) onFinished()
+    }
+    // Leaving the screen ends the egg, so it does not replay on return.
+    DisposableEffect(Unit) { onDispose(onFinished) }
+    if (showRain) {
+        EmojiRain(items = remember(types) { types.map { RainItem(it.emoji, it.color) } }, onFinished = onFinished)
+    }
 }
 
 private fun hasNotificationPermission(context: Context): Boolean =
@@ -162,7 +194,7 @@ fun SettingsContent(
             remindersSection(state, notificationsGranted, actions) { dialog = it }
             securitySection(state, actions)
             dataSection(actions)
-            aboutSection()
+            aboutSection(actions.onVersionTap)
         }
     }
     when (dialog) {

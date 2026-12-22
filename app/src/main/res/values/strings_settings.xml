@@ -64,6 +64,7 @@
 
     <!-- About -->
     <string name="settings_version">Version</string>
+    <string name="settings_version_egg">Did it happen today? It did now.</string>
 
     <!-- Shared dialog actions -->
     <string name="settings_action_ok">OK</string>

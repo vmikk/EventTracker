@@ -1,6 +1,5 @@
 package dev.vmikk.eventtracker.ui.onboarding
 
-import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -39,7 +38,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -58,6 +56,7 @@ import dev.vmikk.eventtracker.R
 import dev.vmikk.eventtracker.domain.model.EntryState
 import dev.vmikk.eventtracker.domain.model.EventType
 import dev.vmikk.eventtracker.domain.model.EventTypePalette
+import dev.vmikk.eventtracker.ui.components.rememberReduceMotion
 import dev.vmikk.eventtracker.ui.day.DayChip
 import dev.vmikk.eventtracker.ui.day.DayChipUi
 import dev.vmikk.eventtracker.ui.theme.TrackerTheme
@@ -142,15 +141,6 @@ internal fun OnboardingContent(
                 }
             }
         }
-    }
-}
-
-/** True when the user turned system animations off ("remove animations"): page changes then jump. */
-@Composable
-private fun rememberReduceMotion(): Boolean {
-    val resolver = LocalContext.current.contentResolver
-    return remember(resolver) {
-        Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }
 }
 

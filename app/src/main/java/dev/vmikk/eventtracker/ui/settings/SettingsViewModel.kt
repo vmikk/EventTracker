@@ -9,6 +9,7 @@ import dev.vmikk.eventtracker.domain.model.EventType
 import dev.vmikk.eventtracker.domain.model.ThemeMode
 import dev.vmikk.eventtracker.domain.repository.EventTypeRepository
 import dev.vmikk.eventtracker.domain.repository.SettingsRepository
+import java.time.Clock
 import java.time.DayOfWeek
 import java.time.LocalTime
 import javax.inject.Inject
@@ -37,6 +38,7 @@ data class TileTypeUi(val id: String, val name: String, val emoji: String?, val 
  * @property activeTypes non-archived types offered by the tile picker, in display order.
  * @property appLockEnabled the app lock setting.
  * @property appLockAvailable the device has a screen lock / biometric, so the lock can be enabled.
+ * @property versionEggActive the version easter egg was triggered and is still playing.
  */
 data class SettingsUiState(
     val isLoading: Boolean = true,
@@ -50,6 +52,7 @@ data class SettingsUiState(
     val activeTypes: List<TileTypeUi> = emptyList(),
     val appLockEnabled: Boolean = false,
     val appLockAvailable: Boolean = true,
+    val versionEggActive: Boolean = false,
 ) {
     /** Daily reminder switch state. */
     val remindersEnabled: Boolean get() = reminderTime != null
@@ -61,17 +64,21 @@ class SettingsViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     eventTypeRepository: EventTypeRepository,
     private val appLockAvailability: AppLockAvailability,
+    private val clock: Clock,
 ) : ViewModel() {
 
     private val lockAvailable = MutableStateFlow(appLockAvailability.canLock())
     private val permissionNeeded = MutableStateFlow(false)
+    private val versionEggActive = MutableStateFlow(false)
+    private val versionTaps = TapCounter(needed = VERSION_EGG_TAPS, maxGapMs = VERSION_EGG_MAX_GAP_MS)
 
     val uiState: StateFlow<SettingsUiState> = combine(
         settingsRepository.settings,
         eventTypeRepository.observeEventTypes(includeArchived = false),
         lockAvailable,
         permissionNeeded,
-    ) { settings, types, available, permission ->
+        versionEggActive,
+    ) { settings, types, available, permission, eggActive ->
         val active = types.map { it.toUi() }
         SettingsUiState(
             isLoading = false,
@@ -85,6 +92,7 @@ class SettingsViewModel @Inject constructor(
             activeTypes = active,
             appLockEnabled = settings.appLockEnabled,
             appLockAvailable = available,
+            versionEggActive = eggActive,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), SettingsUiState())
 
@@ -158,9 +166,22 @@ class SettingsViewModel @Inject constructor(
         lockAvailable.update { appLockAvailability.canLock() }
     }
 
+    /** A tap on the version row; [VERSION_EGG_TAPS] quick ones start the easter egg. Ignored while it is playing. */
+    fun onVersionTap() {
+        if (versionEggActive.value) return
+        if (versionTaps.tap(clock.millis())) versionEggActive.value = true
+    }
+
+    /** The easter egg ended or its screen went away. */
+    fun onVersionEggFinished() {
+        versionEggActive.value = false
+    }
+
     private fun EventType.toUi() = TileTypeUi(id = id, name = name, emoji = emoji, color = color)
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
+        const val VERSION_EGG_TAPS = 4
+        const val VERSION_EGG_MAX_GAP_MS = 1_000L
     }
 }

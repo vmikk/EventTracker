@@ -1,6 +1,7 @@
 package dev.vmikk.eventtracker.ui.settings
 
 import android.text.format.DateFormat
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,9 +36,12 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -71,6 +75,7 @@ data class SettingsActions(
     val onAppLockToggled: (Boolean) -> Unit = {},
     val onOpenBackup: () -> Unit = {},
     val onOpenExport: () -> Unit = {},
+    val onVersionTap: () -> Unit = {},
 )
 
 /** Dialogs opened from the settings list. */
@@ -224,11 +229,16 @@ internal fun LazyListScope.dataSection(actions: SettingsActions) {
     }
 }
 
-/** About section of the settings list, showing the app version. */
-internal fun LazyListScope.aboutSection() {
+/**
+ * About section of the settings list, showing the app version. [onVersionTap] is a hidden gesture, so the row
+ * deliberately has no ripple, button role or click label.
+ */
+internal fun LazyListScope.aboutSection(onVersionTap: () -> Unit) {
     item { SectionHeader(stringResource(R.string.settings_section_about)) }
     item {
+        val currentOnVersionTap by rememberUpdatedState(onVersionTap)
         ListItem(
+            modifier = Modifier.pointerInput(Unit) { detectTapGestures { currentOnVersionTap() } },
             supportingContent = { Text(BuildConfig.VERSION_NAME) },
             leadingContent = { Icon(Icons.Outlined.Info, contentDescription = null) },
         ) {

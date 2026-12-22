@@ -6,7 +6,9 @@ import dev.vmikk.eventtracker.testing.FakeAppLockAvailability
 import dev.vmikk.eventtracker.testing.FakeSettingsRepository
 import dev.vmikk.eventtracker.testing.FakeTrackerStore
 import dev.vmikk.eventtracker.testing.MainDispatcherRule
+import dev.vmikk.eventtracker.testing.MutableClock
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalTime
 import java.util.Locale
 import kotlinx.coroutines.flow.first
@@ -26,12 +28,13 @@ class SettingsViewModelTest {
 
     private val store = FakeTrackerStore()
     private val lock = FakeAppLockAvailability()
+    private val clock = MutableClock(Instant.parse("2026-12-22T12:00:00Z"))
 
     private fun kotlinx.coroutines.test.TestScope.vm(
         initial: AppSettings = AppSettings(),
     ): Pair<SettingsViewModel, FakeSettingsRepository> {
         val repo = FakeSettingsRepository(initial)
-        val vm = SettingsViewModel(repo, store.eventTypeRepository, lock)
+        val vm = SettingsViewModel(repo, store.eventTypeRepository, lock, clock)
         // Keep the WhileSubscribed state flow active for the whole test.
         vm.uiState.launchIn(backgroundScope)
         return vm to repo
@@ -238,5 +241,46 @@ class SettingsViewModelTest {
         assertEquals(DayOfWeek.MONDAY, weekDaysInLocaleOrder(Locale.FRANCE).first())
         assertEquals(DayOfWeek.entries.toSet(), weekDaysInLocaleOrder(Locale.FRANCE).toSet())
         assertEquals(7, weekDaysInLocaleOrder(Locale.US).size)
+    }
+
+    private fun SettingsViewModel.tapVersion(times: Int, gapMs: Long) = repeat(times) {
+        clock.instant = clock.instant.plusMillis(gapMs)
+        onVersionTap()
+    }
+
+    @Test
+    fun `fourth quick version tap starts the egg`() = runTest(UnconfinedTestDispatcher()) {
+        val (vm, _) = vm()
+
+        vm.tapVersion(times = 3, gapMs = 300)
+        assertFalse(vm.uiState.value.versionEggActive)
+
+        vm.tapVersion(times = 1, gapMs = 300)
+        assertTrue(vm.uiState.value.versionEggActive)
+    }
+
+    @Test
+    fun `slow version taps do not start the egg`() = runTest(UnconfinedTestDispatcher()) {
+        val (vm, _) = vm()
+
+        vm.tapVersion(times = 8, gapMs = 1_000)
+
+        assertFalse(vm.uiState.value.versionEggActive)
+    }
+
+    @Test
+    fun `egg can be started again after it finished`() = runTest(UnconfinedTestDispatcher()) {
+        val (vm, _) = vm()
+        vm.tapVersion(times = 4, gapMs = 300)
+
+        // Taps while it plays do not count towards the next round.
+        vm.tapVersion(times = 3, gapMs = 300)
+        vm.onVersionEggFinished()
+        assertFalse(vm.uiState.value.versionEggActive)
+        vm.tapVersion(times = 3, gapMs = 300)
+        assertFalse(vm.uiState.value.versionEggActive)
+
+        vm.tapVersion(times = 1, gapMs = 300)
+        assertTrue(vm.uiState.value.versionEggActive)
     }
 }
