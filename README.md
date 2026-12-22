@@ -1,6 +1,6 @@
 # EventTracker
 
-A fast "did it happen today?" tracker for Android. Define various event types (🏋️ Workout, 📚 Study, ...), mark each day as *happened* / *didn't happen* / unset, and see a month calendar and stats. Event propertis (e.g., number of kilometers run, pages read, etc.) and custom (unique per day) events are also possible. Data is backed up to Google Drive (app data folder) and can be exported for subsequent analysis.
+A fast "did it happen today?" tracker for Android. Define various event types (🏋️ Workout, 📚 Study, ...), mark each day as *happened* / *didn't happen* / unset, and see a month calendar and stats. Event properties (e.g., number of kilometers run, pages read, etc.) and custom ("unique") events are also possible. Data is backed up to Google Drive (app data folder) and can be exported for subsequent analysis.
 
 <p align="center">
   <img src="docs/demo.webp" width="300" alt="EventTracker demo: logging a day, then the yearly stats of one habit">
