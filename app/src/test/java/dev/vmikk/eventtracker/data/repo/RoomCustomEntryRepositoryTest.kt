@@ -113,8 +113,8 @@ class RoomCustomEntryRepositoryTest {
         assertEquals(listOf("DENTIST"), repo.suggestions("", limit = 1))
     }
 
-    @Test fun `convert creates type with next palette color, no emoji, converts across days`() = runTest {
-        t.eventTypes.create(EventTypeDraft("Other", null, 1))
+    @Test fun `convert creates type with unused palette color, no emoji, converts across days`() = runTest {
+        t.eventTypes.create(EventTypeDraft("Other", null, EventTypePalette.colors[0]))
         val e1 = add(5, "Dentist", "note1")
         add(6, "dentist", "note2")
         add(7, "Other thing")
@@ -122,7 +122,7 @@ class RoomCustomEntryRepositoryTest {
         assertEquals(2, result.convertedCount)
         assertEquals("Dentist", result.eventType.name)
         assertNull(result.eventType.emoji)
-        assertEquals(EventTypePalette.colorFor(1), result.eventType.color)
+        assertEquals(EventTypePalette.colors[1], result.eventType.color)
         assertEquals(1, result.eventType.sortOrder)
         assertEquals(listOf("Other", "Dentist"), t.eventTypes.observeEventTypes().first().map { it.name })
         val days = t.dayEntries.observeRange(0, 100).first()

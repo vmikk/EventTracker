@@ -344,7 +344,7 @@ class FakeCustomEntryRepository(private val store: FakeTrackerStore) : CustomEnt
                 EventTypeDraft(
                     name = entry.text,
                     emoji = null,
-                    color = EventTypePalette.colorFor(store.types.value.size),
+                    color = EventTypePalette.nextColor(store.types.value.map { it.color }),
                 ),
             ) as SaveEventTypeResult.Success
             ).eventType

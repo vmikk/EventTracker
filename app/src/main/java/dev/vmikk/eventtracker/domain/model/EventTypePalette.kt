@@ -24,6 +24,12 @@ object EventTypePalette {
         0xFF6D4C41.toInt(), // brown
     )
 
-    /** Deterministic default color for the n-th created type (cycles through the palette). */
+    /** The [index]-th palette color, cycling through the palette (for samples and previews). */
     fun colorFor(index: Int): Int = colors[Math.floorMod(index, colors.size)]
+
+    /**
+     * Default color for a new type: the first palette color not in [used] (the colors of all existing types, repeats
+     * included). When every palette color is taken, the first of the least used ones.
+     */
+    fun nextColor(used: List<Int>): Int = colors.minBy { color -> used.count { it == color } }
 }

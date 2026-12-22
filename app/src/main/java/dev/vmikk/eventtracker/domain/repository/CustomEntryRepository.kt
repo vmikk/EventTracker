@@ -30,7 +30,7 @@ interface CustomEntryRepository {
 
     /**
      * Turns the entry's text into an event type: reuses an active type with the same name or creates one (no emoji,
-     * next palette color). Then, in one transaction, every custom entry with the same normalized text (on any day)
+     * next unused palette color). Then, in one transaction, every custom entry with the same normalized text (on any day)
      * becomes a HAPPENED day entry of that type (keeping notes; existing day entries win) and is deleted.
      */
     suspend fun convertToEventType(id: String): ConvertCustomEntryResult

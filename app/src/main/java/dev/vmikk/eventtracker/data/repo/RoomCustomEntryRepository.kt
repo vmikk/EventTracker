@@ -93,7 +93,7 @@ class RoomCustomEntryRepository @Inject constructor(
                 id = UUID.randomUUID().toString(),
                 name = entry.text.trim(),
                 emoji = null,
-                color = EventTypePalette.colorFor(all.size),
+                color = EventTypePalette.nextColor(all.map { it.color }),
                 categoryId = null,
                 sortOrder = (eventTypeDao.maxSortOrder() ?: -1) + 1,
                 archived = false,

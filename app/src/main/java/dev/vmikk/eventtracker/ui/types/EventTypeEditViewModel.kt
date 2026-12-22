@@ -27,7 +27,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Editor for one event type. `typeId` comes from the [EventTypeEditRoute] (null = create; new types get
- * `EventTypePalette.colorFor(existingCount)` as initial color).
+ * the next unused palette color as initial color).
  */
 @HiltViewModel
 class EventTypeEditViewModel @Inject constructor(
@@ -55,8 +55,8 @@ class EventTypeEditViewModel @Inject constructor(
 
     private suspend fun load() {
         if (typeId == null) {
-            val count = eventTypeRepository.observeEventTypes(includeArchived = true).first().size
-            state.update { it.copy(isLoading = false, color = EventTypePalette.colorFor(count)) }
+            val usedColors = eventTypeRepository.observeEventTypes(includeArchived = true).first().map { it.color }
+            state.update { it.copy(isLoading = false, color = EventTypePalette.nextColor(usedColors)) }
             return
         }
         val type = eventTypeRepository.getEventType(typeId)

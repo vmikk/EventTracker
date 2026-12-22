@@ -33,13 +33,13 @@ class EventTypeEditViewModelTest {
         EventTypeEditViewModel(SavedStateHandle(mapOf("typeId" to id)), store.eventTypeRepository)
 
     @Test
-    fun `new type gets palette color by existing count including archived`() {
+    fun `new type gets first palette color unused by existing types including archived`() {
         store.addType("A")
         store.addType("B", archived = true)
         val state = newVm().uiState.value
         assertFalse(state.isLoading)
         assertTrue(state.isNew)
-        assertEquals(EventTypePalette.colorFor(2), state.color)
+        assertEquals(EventTypePalette.colors[2], state.color)
     }
 
     @Test
